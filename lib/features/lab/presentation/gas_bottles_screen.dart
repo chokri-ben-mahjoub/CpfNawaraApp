@@ -3,7 +3,9 @@ import '../../../core/widgets/app_toast.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/auth/auth_providers.dart';
 import '../../../core/config/shared_config.dart';
+import '../../../core/models/user_role.dart';
 import '../../../core/l10n/app_strings.dart';
 import '../../../core/lab/gas_bottle_repository.dart';
 import '../../../core/theme/app_theme.dart';
@@ -53,6 +55,14 @@ Widget _pressureText(GasBottle b) => Row(
   ],
 );
 
+/// Horodate le relevé à l'instant présent (date + heure de saisie).
+Future<void> stampGasReadingNow(WidgetRef ref) async {
+  final n = ref.read(sharedConfigProvider.notifier);
+  final now = DateTime.now();
+  await n.setGasBottlesReadingDate(now);
+  await n.setGasBottlesReadingTime(TimeOfDay.fromDateTime(now));
+}
+
 /// Bouteilles de gaz pressurisées du laboratoire : relevé manuel (pression,
 /// statut, emplacement) repris en fin de rapport usine (« Laboratory
 /// Pressurized Gas Bottles Survey »), voir Réglages › Exports PDF.
@@ -64,6 +74,8 @@ class GasBottlesScreen extends ConsumerWidget {
     final locale = ref.watch(localeProvider);
     final bottles = ref.watch(gasBottleControllerProvider);
     final shared = ref.watch(sharedConfigProvider);
+    // L'opérateur ne peut pas modifier la date/heure : elles sont posées automatiquement.
+    final canEditStamp = ref.watch(currentRoleProvider) != UserRole.operator;
     String s(String key) => tr(locale, key);
 
     Future<void> pickReadingTime() async {
@@ -157,7 +169,7 @@ class GasBottlesScreen extends ConsumerWidget {
                   children: [
                     InkWell(
                       borderRadius: BorderRadius.circular(16),
-                      onTap: pickReadingDate,
+                      onTap: canEditStamp ? pickReadingDate : null,
                       child: InputDecorator(
                         decoration: InputDecoration(
                           labelText: s('gasBottlesReadingDateLabel'),
@@ -168,7 +180,7 @@ class GasBottlesScreen extends ConsumerWidget {
                     ),
                     InkWell(
                       borderRadius: BorderRadius.circular(16),
-                      onTap: pickReadingTime,
+                      onTap: canEditStamp ? pickReadingTime : null,
                       child: InputDecorator(
                         decoration: InputDecoration(
                           labelText: s('gasBottlesReadingTimeLabel'),
@@ -257,6 +269,7 @@ class _GasBottleFormSheetState extends ConsumerState<_GasBottleFormSheet> {
         minPressure: minPressure,
         location: _location.text.trim(),
       );
+      if (ref.read(currentRoleProvider) == UserRole.operator) await stampGasReadingNow(ref);
       AppToast.show(s('gasBottlesAdded'), type: ToastType.success);
     } else {
       await controller.update(
@@ -268,6 +281,7 @@ class _GasBottleFormSheetState extends ConsumerState<_GasBottleFormSheet> {
           location: _location.text.trim(),
         ),
       );
+      if (ref.read(currentRoleProvider) == UserRole.operator) await stampGasReadingNow(ref);
       AppToast.show(s('gasBottlesUpdated'), type: ToastType.success);
     }
     if (mounted) Navigator.of(context).pop();
