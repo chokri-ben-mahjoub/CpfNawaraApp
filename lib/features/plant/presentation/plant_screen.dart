@@ -431,7 +431,8 @@ class PlantScreen extends ConsumerWidget {
     // seul le PDF est le rapport mis en page.
     final fmt = await chooseExport(context, locale);
     if (fmt == null || !context.mounted) return;
-    if (fmt.format != ExportFormat.pdf) {
+    final asWord = fmt.format == ExportFormat.word;
+    if (fmt.format != ExportFormat.pdf && !asWord) {
       await exportWithChoice(
         context: context,
         locale: locale,
@@ -531,6 +532,7 @@ class PlantScreen extends ConsumerWidget {
         includeMissing: includeMissing,
         allCircuits: circuits.length == ref.read(plantControllerProvider).circuits.length,
         options: options,
+        word: asWord,
       ),
     );
     if (!context.mounted) return;
@@ -541,7 +543,7 @@ class PlantScreen extends ConsumerWidget {
     await showReportSendSheet(
       context: context,
       locale: locale,
-      fileName: 'rapport_usine_${scope}_${plantDateKey(day)}.pdf'.replaceAll(
+      fileName: 'rapport_usine_${scope}_${plantDateKey(day)}.${asWord ? 'docx' : 'pdf'}'.replaceAll(
         RegExp(r'[^A-Za-z0-9_.-]+'),
         '_',
       ),
@@ -639,7 +641,8 @@ Future<void> exportPlantAnalysesSelection(
   if (fmt == null || !context.mounted) return;
   final params = await askPlantParams(context, point, analyses, s);
   if (params == null || !context.mounted) return;
-  if (fmt.format != ExportFormat.pdf) {
+  final asWord = fmt.format == ExportFormat.word;
+  if (fmt.format != ExportFormat.pdf && !asWord) {
     final lastDay = analyses.map((a) => a.date).reduce((a, b) => a.isAfter(b) ? a : b);
     await exportWithChoice(
       context: context,
@@ -682,6 +685,7 @@ Future<void> exportPlantAnalysesSelection(
       onlyPointId: point.id,
       analysisIds: {for (final a in analyses) a.id},
       paramKeys: params.isEmpty ? null : params,
+      word: asWord,
     ),
   );
   if (!context.mounted) return;
@@ -692,7 +696,7 @@ Future<void> exportPlantAnalysesSelection(
   await showReportSendSheet(
     context: context,
     locale: locale,
-    fileName: 'analyse_${point.code}_${plantDateKey(latest)}_$suffix.pdf'
+    fileName: 'analyse_${point.code}_${plantDateKey(latest)}_$suffix.${asWord ? 'docx' : 'pdf'}'
         .replaceAll(RegExp(r'[^A-Za-z0-9_.-]+'), '_'),
     bytes: bytes,
     subject:

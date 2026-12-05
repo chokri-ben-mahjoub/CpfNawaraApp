@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 import '../l10n/app_strings.dart';
 import '../platform/app_platform.dart';
 import 'csv_exporter.dart';
+import 'docx_table_exporter.dart';
 import 'download_saver.dart';
 import 'excel_exporter.dart';
 import 'export_format_sheet.dart';
@@ -17,6 +18,10 @@ import 'share_files.dart';
 const _xlsxMime = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 const _csvMime = 'text/csv';
 const _pdfMime = 'application/pdf';
+const _docxMime = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+
+/// Mime du fichier Word (aussi utilisé par les rapports sur mesure).
+const docxMime = _docxMime;
 
 /// Nom lisible d'un export : dates AAAA-MM-JJ écrites 06-Oct-2026, première
 /// lettre en majuscule.
@@ -94,6 +99,10 @@ Future<void> exportWithChoice({
 
   /// PDF sur mesure à la place du tableau générique.
   Future<Uint8List> Function()? pdfBuilder,
+
+  /// Word sur mesure (même mise en page que le PDF sur mesure) à la place du
+  /// tableau générique.
+  Future<Uint8List> Function()? docxBuilder,
 }) async {
   String s(String key) => tr(locale, key);
   final messenger = ScaffoldMessenger.of(context);
@@ -127,6 +136,11 @@ Future<void> exportWithChoice({
             ? await pdfBuilder()
             : await PdfTableExporter.encode(nonEmpty, title: pretty, charts: charts, headerName: pdfHeaderName);
         files.add(_GeneratedFile('${safeBase}$suffix.pdf', _pdfMime, bytes));
+      case ExportFormat.word:
+        final bytes = docxBuilder != null
+            ? await docxBuilder()
+            : await DocxTableExporter.encode(nonEmpty, title: pretty, headerName: pdfHeaderName);
+        files.add(_GeneratedFile('${safeBase}$suffix.docx', _docxMime, bytes));
     }
 
     if (choice.action == ExportAction.download && DownloadSaver.isSupported) {

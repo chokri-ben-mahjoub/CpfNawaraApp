@@ -80,6 +80,9 @@ final reportRecipientsProvider = StateNotifierProvider<RecipientsController, Lis
 
 /// Affiche la feuille « Rapport prêt » : choix des destinataires enregistrés,
 /// envoi par e-mail ou WhatsApp, ou enregistrement / partage classique.
+String _mime(String fileName) =>
+    fileName.toLowerCase().endsWith('.docx') ? docxMime : 'application/pdf';
+
 Future<void> showReportSendSheet({
   required BuildContext context,
   required Locale locale,
@@ -141,7 +144,7 @@ class _ReportSendSheetState extends ConsumerState<_ReportSendSheet> {
   /// PDF est enregistré (téléchargement) pour que l'utilisateur le joigne.
   Future<void> _saveForManualAttach() async {
     try {
-      await DownloadSaver.save(fileName: widget.fileName, mimeType: 'application/pdf', bytes: widget.bytes);
+      await DownloadSaver.save(fileName: widget.fileName, mimeType: _mime(widget.fileName), bytes: widget.bytes);
     } catch (_) {}
   }
 
@@ -182,7 +185,7 @@ class _ReportSendSheetState extends ConsumerState<_ReportSendSheet> {
       if (isAndroid || isIOS) {
         // Le volet de partage joint le PDF ; on y choisit WhatsApp puis le
         // contact (WhatsApp n'accepte pas de fichier via un simple lien).
-        await shareFiles([ShareableFile(widget.fileName, 'application/pdf', widget.bytes)], subject: widget.subject);
+        await shareFiles([ShareableFile(widget.fileName, _mime(widget.fileName), widget.bytes)], subject: widget.subject);
       } else {
         await _saveForManualAttach();
         final number = withPhone.isEmpty ? '' : withPhone.first.whatsappNumber;
@@ -208,9 +211,9 @@ class _ReportSendSheetState extends ConsumerState<_ReportSendSheet> {
     await saveOrShareFile(
       context: context,
       locale: widget.locale,
-      baseName: widget.fileName.replaceAll('.pdf', ''),
-      extension: 'pdf',
-      mimeType: 'application/pdf',
+      baseName: widget.fileName.replaceAll(RegExp(r'\.(pdf|docx)$'), ''),
+      extension: widget.fileName.toLowerCase().endsWith('.docx') ? 'docx' : 'pdf',
+      mimeType: _mime(widget.fileName),
       bytes: widget.bytes,
       shareSubject: widget.subject,
     );
@@ -304,7 +307,7 @@ class _ReportSendSheetState extends ConsumerState<_ReportSendSheet> {
                   width: 48,
                   height: 48,
                   decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.2), borderRadius: BorderRadius.circular(14)),
-                  child: const Icon(Icons.picture_as_pdf_rounded, color: Colors.white, size: 28),
+                  child: Icon(widget.fileName.toLowerCase().endsWith('.docx') ? Icons.article_rounded : Icons.picture_as_pdf_rounded, color: Colors.white, size: 28),
                 ),
                 const SizedBox(width: 14),
                 Expanded(
@@ -377,16 +380,19 @@ class _ReportSendSheetState extends ConsumerState<_ReportSendSheet> {
               ],
             ),
           const SizedBox(height: 18),
-          SizedBox(
-            height: 48,
-            child: OutlinedButton.icon(
-              onPressed: _preview,
-              icon: const Icon(Icons.visibility_rounded),
-              label: Text(s('reportPreview')),
-              style: OutlinedButton.styleFrom(shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
+          // Aperçu : PDF seulement (un fichier Word s'ouvre dans Word).
+          if (!widget.fileName.toLowerCase().endsWith('.docx')) ...[
+            SizedBox(
+              height: 48,
+              child: OutlinedButton.icon(
+                onPressed: _preview,
+                icon: const Icon(Icons.visibility_rounded),
+                label: Text(s('reportPreview')),
+                style: OutlinedButton.styleFrom(shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
+              ),
             ),
-          ),
-          const SizedBox(height: 10),
+            const SizedBox(height: 10),
+          ],
           SizedBox(
             height: 52,
             child: FilledButton.icon(

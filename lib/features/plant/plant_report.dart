@@ -14,6 +14,8 @@ import '../../core/plant/plant_catalog.dart';
 import '../../core/plant/plant_methods.dart';
 import '../../core/plant/plant_point_charts.dart';
 import '../../core/plant/plant_repository.dart';
+import '../../core/export/docx_table_exporter.dart';
+import '../../core/export/docx_writer.dart';
 import '../../core/export/pdf_export_settings.dart';
 import '../../core/export/export_table.dart';
 import '../../core/export/pdf_style.dart';
@@ -54,6 +56,10 @@ Future<Uint8List> buildPlantDailyReport({
   /// Aperçu des réglages : bouteilles de gaz et Scope of Work d'exemple (rien
   /// n'est lu en base), pour que les deux options se voient à l'écran.
   bool sampleExtras = false,
+
+  /// Word (.docx) au lieu du PDF : même contenu, mêmes filtres et mêmes
+  /// options, en tableaux Word modifiables (les courbes n'y figurent pas).
+  bool word = false,
 }) async {
   // Polices standard du PDF : pas de tiret long ni de ≤ / ≥.
   String t(String key) => _safe(s(key));
@@ -135,6 +141,10 @@ Future<Uint8List> buildPlantDailyReport({
       });
 
   final sections = <pw.Widget>[];
+  // Mêmes blocs que [sections], pour la version Word.
+  final dx = <DocxBlock>[];
+  final wl = DocxLook(pdfCfg);
+  const wNavy = '0B1E2D', wGrey = '757575', wOk = '2E7D32', wOut = 'C62828';
 
   for (final circuit in circuits) {
     final points = [
@@ -152,6 +162,9 @@ Future<Uint8List> buildPlantDailyReport({
         );
     if (hasVisiblePoint) {
       sections.add(pw.SizedBox(height: 14));
+      if (pdfCfg.showCircuitBadge) {
+        dx.add(DocxPara.text(t(circuit.labelKey).toUpperCase(), bold: true, size: 11, color: 'FFFFFF', fill: docxHex(circuit.color.toARGB32()), spaceBefore: 12, spaceAfter: 2, keepNext: true));
+      }
       if (pdfCfg.showCircuitBadge) {
         sections.add(
           pw.Container(
@@ -195,7 +208,9 @@ Future<Uint8List> buildPlantDailyReport({
           ],
         ),
       );
+      dx.add(DocxPara.text('\u2022  ${_safe('${t(circuit.labelKey)}: ${point.name}')}', bold: true, underline: true, size: 10.5, spaceBefore: 8, spaceAfter: 3, keepNext: true));
       if (analysis == null) {
+        dx.add(DocxPara.text(t('plantNoAnalysisThatDay'), size: 9, color: wGrey));
         sections.add(
           pw.Padding(
             padding: const pw.EdgeInsets.only(top: 3),
@@ -222,6 +237,7 @@ Future<Uint8List> buildPlantDailyReport({
             .toList();
       }
       if (daily.isEmpty) {
+        dx.add(DocxPara.text(t('plantNoValuesForParams'), size: 9, color: wGrey));
         sections.add(
           pw.Padding(
             padding: const pw.EdgeInsets.only(top: 3),
@@ -247,7 +263,7 @@ Future<Uint8List> buildPlantDailyReport({
       // les points du rapport, comme sur le modèle papier.
       final useTimeColumn = options.samplingTime;
       // Lignes de résultats d'une analyse (sans la colonne « heure »).
-      List<List<Object>> rowsFor(PlantAnalysis a) {
+      List<List<Object>> rowsFor(PlantAnalysis a, {bool wordCells = false}) {
         const apprKeys = ['appr_free_condensate', 'appr_emulsion', 'appr_sand'];
         bool shown(PlantParam p) => a.values[p.key] != null && (paramKeys == null || paramKeys.contains(p.key));
         final out = <List<Object>>[];
@@ -269,7 +285,12 @@ Future<Uint8List> buildPlantDailyReport({
                 n == 0 ? t('plantParamAppearance') : const PdfCellContinues(),
                 if (pdfCfg.showMethods) (n == 0 ? (plantMethodShown(sp, t(sp.labelKey)) ?? '-') : const PdfCellContinues()),
                 n == 0 ? '%Vol' : const PdfCellContinues(),
-                pw.RichText(
+                wordCells
+                    ? DocxCell([
+                        DocxRun('${t(sp.labelKey)}: '),
+                        DocxRun(valueText, bold: true, color: !pdfCfg.highlightOutOfRange ? '000000' : (bad ? wOut : wOk)),
+                      ])
+                    : pw.RichText(
                   text: pw.TextSpan(
                     style: pw.TextStyle(fontSize: 8.5 * k),
                     children: [
@@ -297,6 +318,11 @@ Future<Uint8List> buildPlantDailyReport({
                           ? formatNumber((a.values[param.key] as num).toDouble())
                           : t('${a.values[param.key]}');
                       final out = controller.isOut(point.id, param, a.values[param.key]);
+                      if (wordCells) {
+                        return DocxCell([
+                          DocxRun(valueText, bold: true, color: (out == null || !pdfCfg.highlightOutOfRange) ? null : (out ? wOut : wOk)),
+                        ]);
+                      }
                       if (out == null || !pdfCfg.highlightOutOfRange) {
                         return pw.Text(valueText, style: pw.TextStyle(fontSize: 8.5 * k, fontWeight: pw.FontWeight.bold));
                       }
@@ -382,9 +408,44 @@ Future<Uint8List> buildPlantDailyReport({
         );
       }
 
+      if (useTimeColumn) {
+        dx.add(
+          _wordGroupedTable(
+            look: wl,
+            headers: [
+              t('plantSamplingTimeColumn'),
+              t('plantColTest'),
+              if (pdfCfg.showMethods) t('plantColMethod'),
+              t('colUnit'),
+              t('plantColResults'),
+              if (options.limitColumn) t('plantColSpec'),
+              if (options.statusColumn) t('colStatus'),
+            ],
+            weights: [
+              1.6,
+              3,
+              if (pdfCfg.showMethods) 2.4,
+              1.3,
+              1.8,
+              if (options.limitColumn) 1.6,
+              if (options.statusColumn) 1.6,
+            ],
+            fontSize: 8.5 * k,
+            groups: [
+              for (final a in daily)
+                (
+                  analysisIds != null ? '${DateFormat('dd-MM-yyyy').format(a.date)}\n${a.samplingTime}' : a.samplingTime,
+                  rowsFor(a, wordCells: true),
+                ),
+            ],
+          ),
+        );
+      }
+
       for (final a in daily) {
         sections.add(pw.SizedBox(height: 4));
         if (!useTimeColumn && (options.samplingTime || analysisIds != null)) {
+          dx.add(DocxPara.text('${t('plantSamplingTime')}: ${analysisIds != null ? '${DateFormat('dd-MM-yyyy').format(a.date)} ' : ''}${a.samplingTime}', bold: true, size: 9, color: wNavy, spaceBefore: 4, keepNext: true));
           sections.add(
             pw.Text(
               '${t('plantSamplingTime')}: ${analysisIds != null ? '${DateFormat('dd-MM-yyyy').format(a.date)} ' : ''}${a.samplingTime}',
@@ -428,6 +489,38 @@ Future<Uint8List> buildPlantDailyReport({
             ],
           ),
         );
+        if (!useTimeColumn) {
+          final lines = rowsFor(a, wordCells: true);
+          final valueCol = 2 + (pdfCfg.showMethods ? 1 : 0);
+          dx.add(
+            wl.table(
+              headers: [
+                t('plantColTest'),
+                if (pdfCfg.showMethods) t('plantColMethod'),
+                t('colUnit'),
+                t('plantColResults'),
+                if (options.limitColumn) t('plantColSpec'),
+                if (options.statusColumn) t('colStatus'),
+              ],
+              rows: [
+                for (final r in lines)
+                  [
+                    for (var c = 0; c < r.length; c++)
+                      _wordCellOf(r[c], c == valueCol ? DocxAlign.right : (c == 0 ? docxAlign(pdfCfg.style.cell.align) : DocxAlign.center)),
+                  ],
+              ],
+              weights: [
+                3,
+                if (pdfCfg.showMethods) 2.4,
+                1.3,
+                1.8,
+                if (options.limitColumn) 1.6,
+                if (options.statusColumn) 1.6,
+              ],
+              fontSize: 8.5 * k,
+            ),
+          );
+        }
         if (pdfCfg.showOutOfRangeComments) {
           final notes = [
             for (final param in point.params)
@@ -438,6 +531,12 @@ Future<Uint8List> buildPlantDailyReport({
                 (t(param.labelKey), a.paramComments[param.key]!),
           ];
           if (notes.isNotEmpty) {
+            for (final (label, comment) in notes) {
+              dx.add(DocxPara([
+                DocxRun('$label (${t('plantValueOut')}) : ', bold: true, color: wOut, size: 8.5 * k),
+                DocxRun(_safe(comment), color: wOut, size: 8.5 * k),
+              ], spaceBefore: 2));
+            }
             sections.add(
               pw.Padding(
                 padding: const pw.EdgeInsets.only(top: 4),
@@ -465,6 +564,13 @@ Future<Uint8List> buildPlantDailyReport({
         }
         final meta = [if (a.operatorName.isNotEmpty) a.operatorName].map(_safe).join(' - ');
         if (options.details && meta.isNotEmpty) {
+          dx.add(DocxPara.text(meta, size: 8.5, color: wGrey, spaceBefore: 4));
+          if (a.comment != null && a.comment!.isNotEmpty) {
+            dx.add(DocxPara([
+              DocxRun('${t('plantCommentPrefix')} : ', bold: true, color: wNavy, size: 8.5),
+              DocxRun(_safe(a.comment!), color: wNavy, size: 8.5),
+            ], spaceBefore: 2));
+          }
           sections.add(
             pw.Padding(
               padding: const pw.EdgeInsets.only(top: 4),
@@ -493,6 +599,11 @@ Future<Uint8List> buildPlantDailyReport({
         // Photo jointe : toujours sous le tableau.
         final photo = _decodePhoto(a.photo);
         if (options.photo && photo != null) {
+          final raw = base64Decode(a.photo!);
+          dx.add(DocxImage(raw, width: 150 * docxImageRatio(raw), height: 150));
+          if ((a.photoTitle ?? '').trim().isNotEmpty) {
+            dx.add(DocxPara.text(_safe(a.photoTitle!.trim()), align: DocxAlign.center, bold: true, size: 9, color: wNavy, spaceAfter: 4));
+          }
           sections.add(
             pw.Padding(
               padding: const pw.EdgeInsets.only(top: 6),
@@ -590,6 +701,104 @@ Future<Uint8List> buildPlantDailyReport({
     if (pdfCfg.showOperator && operatorName.isNotEmpty) _safe(operatorName),
     if (pdfCfg.footerText.trim().isNotEmpty) _safe(pdfCfg.footerText.trim()),
   ];
+
+  if (word) {
+    final blocks = <DocxBlock>[];
+    DocxPara reportTitleP(double base, {double before = 0}) => rtDefault
+        ? DocxPara.text(reportTitle, align: DocxAlign.center, bold: true, size: base * k, color: wNavy, spaceBefore: before)
+        : wl.title(reportTitle, rtSpec, size: base, before: before);
+    if (pdfCfg.coverPage) {
+      if (pdfCfg.showAppName) {
+        blocks.add(DocxPara.text(currentAppName, align: DocxAlign.center, bold: true, size: 14 * k, color: docxHex(pdfCfg.accentArgb), spaceBefore: 170, spaceAfter: 8));
+      }
+      if (pdfCfg.showTitle) blocks.add(reportTitleP(22, before: pdfCfg.showAppName ? 0 : 170));
+      if (pdfCfg.showReportNumber) {
+        blocks.add(DocxPara.text('${t('plantReportNumberLabel')} $reportNumber', align: DocxAlign.center, bold: true, size: 14 * k, color: docxHex(pdfCfg.accentArgb), spaceBefore: 8));
+      }
+      blocks.add(const DocxPageBreak());
+    } else {
+      if (pdfCfg.showTitle) blocks.add(reportTitleP(18));
+      if (pdfCfg.showReportNumber) {
+        blocks.add(DocxPara.text('${t('plantReportNumberLabel')} $reportNumber', align: DocxAlign.center, bold: true, size: 12 * k, color: docxHex(pdfCfg.accentArgb), spaceBefore: 2));
+      }
+      if (pdfCfg.datePlacement == PdfDatePlacement.top) {
+        blocks.add(DocxPara.text('${t('plantReportGenerated')} $headerStamp', size: 10 * k, color: wGrey, spaceBefore: 4));
+      }
+      blocks.add(const DocxPara([], spaceAfter: 8));
+    }
+    if (sampleManifest.isNotEmpty) {
+      blocks.add(wl.title(t('plantScopeOfWorkTitle'), ttSpec, size: 13, after: 6));
+      blocks.add(
+        wl.table(
+          headers: [
+            t('plantScopeColTestItem'),
+            t('plantScopeColConditioning'),
+            t('plantScopeColQuantity'),
+            t('plantScopeColLabel'),
+            t('plantScopeColCpfCode'),
+            t('plantScopeColSamplingTime'),
+          ],
+          weights: [2.4, 2.4, 1.2, 2, 2, 1.6],
+          fontSize: 8.5 * k,
+          rows: [
+            for (final e in sampleManifest)
+              [
+                DocxCell.text(_safe(e.testItem)),
+                DocxCell.text(_safe(e.conditioning)),
+                DocxCell.text('${e.quantity}', align: DocxAlign.center),
+                DocxCell.text(_safe(e.label)),
+                DocxCell.text(_safe(e.cpfCode)),
+                DocxCell.text(_safe(e.samplingTime)),
+              ],
+          ],
+        ),
+      );
+      blocks.add(const DocxPageBreak());
+    }
+    blocks.addAll(dx);
+    if (gasBottles.isNotEmpty) {
+      blocks.add(wl.title(t('plantGasBottlesSurveyTitle'), ttSpec, size: 12, before: 18, after: 4));
+      if (gasBottlesReadingTime.isNotEmpty) {
+        blocks.add(DocxPara.text('${t('plantGasBottlesReadingTime')}: $gasBottlesReadingTime', bold: true, size: 9, color: wNavy, spaceAfter: 4, keepNext: true));
+      }
+      blocks.add(
+        wl.table(
+          headers: [t('plantGasBottlesColCylinder'), t('plantGasBottlesColPressure'), t('plantGasBottlesColLocation')],
+          weights: [3, 1.5, 2.5],
+          fontSize: 8.5 * k,
+          rows: [
+            for (final b in gasBottles)
+              [
+                DocxCell.text(_safe(b.label)),
+                DocxCell.text('${_bottlePressureText(b.pressure)} bars', align: DocxAlign.center),
+                DocxCell.text(_safe(b.location), align: DocxAlign.center),
+              ],
+          ],
+        ),
+      );
+    }
+    if (options.signatureBottom) {
+      blocks.add(DocxPara.text('${t('plantReportDateLabel')}: $reportDay', bold: true, size: 11, spaceBefore: 22));
+      if (operatorName.isNotEmpty) {
+        blocks.add(DocxPara.text('${_safe(operatorName)}: $roleText', bold: true, size: 11, spaceBefore: 10));
+      }
+    }
+    if (dx.isEmpty) blocks.add(DocxPara.text(t('plantReportNothing'), size: 11, color: wGrey, spaceBefore: 22));
+    return wl
+        .document(
+          blocks: blocks,
+          title: reportTitle,
+          headerName: currentAppName,
+          landscape: pdfCfg.orientation == PdfOrientation.landscape,
+          operatorName: operatorName,
+          marginH: 32,
+          marginV: 28,
+          logo: options.logo ? logo : null,
+          forceLogo: true,
+          titleInHeader: false,
+        )
+        .encode();
+  }
 
   doc.addPage(
     pw.MultiPage(
@@ -726,6 +935,70 @@ Future<Uint8List> buildPlantDailyReport({
     ),
   );
   return doc.save();
+}
+
+/// Cellule Word d'une ligne de résultats (texte brut ou cellule déjà riche).
+DocxCell _wordCellOf(Object? c, DocxAlign align) {
+  if (c is DocxCell) return DocxCell(c.runs, align: align, fill: c.fill, merge: c.merge);
+  if (c is PdfCellContinues) return const DocxCell([], merge: DocxMerge.cont);
+  return DocxCell.text('${c ?? ''}', align: align);
+}
+
+/// Tableau Word « rapport de laboratoire » : une cellule « heure de
+/// prélèvement » fusionnée en face de toutes les lignes d'une analyse, et les
+/// cellules marquées [PdfCellContinues] fusionnées avec celle du dessus
+/// (ex. « Aspect » sur trois lignes). Quadrillage complet, en-tête sans fond,
+/// un groupe n'est pas coupé entre deux pages.
+DocxTable _wordGroupedTable({
+  required DocxLook look,
+  required List<String> headers,
+  required List<double> weights,
+  required double fontSize,
+  required List<(String, List<List<Object>>)> groups,
+}) {
+  final rows = <List<DocxCell>>[];
+  final starts = <int>[];
+  for (var g = 0; g < groups.length; g++) {
+    final (label, lines) = groups[g];
+    starts.add(rows.length);
+    final fill = look.cfg.tableStyle == 2 && g.isOdd ? look.stripe : null;
+    for (var r = 0; r < lines.length; r++) {
+      final cells = <DocxCell>[
+        DocxCell(
+          r == 0 ? [DocxRun(label, bold: true)] : const [],
+          align: DocxAlign.center,
+          fill: fill,
+          merge: lines.length == 1 ? DocxMerge.none : (r == 0 ? DocxMerge.start : DocxMerge.cont),
+        ),
+      ];
+      for (var c = 0; c < lines[r].length; c++) {
+        final cont = lines[r][c] is PdfCellContinues;
+        final startsSpan = !cont && r + 1 < lines.length && lines[r + 1][c] is PdfCellContinues;
+        final base = _wordCellOf(lines[r][c], DocxAlign.center);
+        cells.add(
+          DocxCell(
+            cont ? const [] : base.runs,
+            align: DocxAlign.center,
+            fill: fill,
+            merge: cont ? DocxMerge.cont : (startsSpan ? DocxMerge.start : DocxMerge.none),
+          ),
+        );
+      }
+      rows.add(cells);
+    }
+  }
+  final st = look.cfg.style.table;
+  return DocxTable(
+    header: [for (final h in headers) DocxCell.text(h, color: '000000')],
+    rows: rows,
+    weights: weights,
+    fontSize: fontSize,
+    borderColor: docxHex(st.borderArgb),
+    borderWidth: st.borderWidth,
+    padH: st.padH ?? 4,
+    padV: st.padV ?? 3,
+    groupStarts: starts,
+  );
 }
 
 String _thresholdLabel(PlantThreshold? t) {

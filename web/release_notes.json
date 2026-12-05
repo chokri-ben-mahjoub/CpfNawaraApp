@@ -1,13 +1,11 @@
 {
-  "version": "0.39.13",
+  "version": "0.39.14",
   "notes": {
     "fr": [
-      "Bouteilles de gaz : la date et l’heure du relevé ne sont plus modifiables par l’opérateur (horodatage automatique à l’enregistrement)",
-      "Eau produite : les pertes de condensat (kg/j, t/j, L/j) sont toujours calculées et affichées, y compris pour les analyses existantes"
+      "Nouveau format d’export Word (.docx) : même mise en page que le PDF (rapport usine, alertes, historique, stock…), tableaux modifiables dans Word"
     ],
     "en": [
-      "Gas bottles: the reading date and time can no longer be edited by operators (automatic timestamp on save)",
-      "Produced water: condensate loss (kg/d, t/d, L/d) is now always calculated and shown, including for existing analyses"
+      "New Word (.docx) export format: same layout as the PDF (plant report, alerts, history, stock…), editable tables in Word"
     ]
   }
 }

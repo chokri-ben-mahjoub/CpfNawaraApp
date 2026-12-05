@@ -696,6 +696,8 @@ final _strings = <String, Map<String, String>>{
   'notificationsEmpty': {'fr': 'Aucune notification pour le moment.', 'en': 'No notifications yet.'},
   'stockExportTooltip': {'fr': 'Exporter le stock', 'en': 'Export stock'},
   'exportFormatPdf': {'fr': 'PDF', 'en': 'PDF'},
+  'exportFormatWord': {'fr': 'Word (.docx)', 'en': 'Word (.docx)'},
+  'exportFormatWordHint': {'fr': 'Même mise en page que le PDF, modifiable', 'en': 'Same layout as the PDF, editable'},
   'exportFormatPdfHint': {'fr': 'Document prêt à imprimer', 'en': 'Ready-to-print document'},
 
   // Statistiques
