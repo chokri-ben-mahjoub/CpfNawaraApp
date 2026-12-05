@@ -669,9 +669,10 @@ const hydrocarbonCalcKeys = ['water_flow', 'cond_density', 'hc_mass', 'hc_mass_t
 /// et résultats) à tout point qui mesure le TPH, même si sa liste de
 /// paramètres a été personnalisée avant l'ajout de ce calcul.
 List<PlantParam> withHydrocarbonCalc(List<PlantParam> params) {
-  if (!params.any((p) => p.key == 'tph') || params.any((p) => p.key == 'water_flow')) return params;
-  return [
-    ...params,
-    for (final key in hydrocarbonCalcKeys) ?_paramIn(key, builtInPlantProfiles['water']),
+  if (!params.any((p) => p.key == 'tph')) return params;
+  final missing = [
+    for (final key in hydrocarbonCalcKeys)
+      if (!params.any((p) => p.key == key)) ?_paramIn(key, builtInPlantProfiles['water']),
   ];
+  return missing.isEmpty ? params : [...params, ...missing];
 }

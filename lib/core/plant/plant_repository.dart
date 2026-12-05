@@ -986,11 +986,20 @@ PlantAnalysis? _analysisFromRow(Map<String, Object?> row) {
   try {
     final date = DateTime.parse(row['analysis_date'] as String);
     final decoded = jsonDecode(row['values_json'] as String? ?? '{}');
+    final values = decoded is Map ? Map<String, Object?>.from(decoded) : <String, Object?>{};
+    // Les paramètres calculés (pertes de condensat : kg/j, t/j, L/j) sont
+    // toujours recalculés à partir du débit, du TPH et de la densité saisis :
+    // une analyse enregistrée avant l'ajout d'un résultat n'affiche plus « — ».
+    final computed = plantComputedValues({
+      for (final e in values.entries)
+        if (e.value is num) e.key: (e.value as num).toDouble(),
+    });
+    values.addAll(computed);
     return PlantAnalysis(
       id: row['id'] as String,
       pointId: row['point_id'] as String,
       date: DateTime(date.year, date.month, date.day),
-      values: decoded is Map ? Map<String, Object?>.from(decoded) : const {},
+      values: values,
       source: row['source'] as String? ?? plantSources.first,
       operatorName: row['operator_name'] as String? ?? '',
       comment: row['comment'] as String?,
