@@ -1,11 +1,11 @@
 {
-  "version": "0.39.14",
+  "version": "0.39.15",
   "notes": {
     "fr": [
-      "Nouveau format d’export Word (.docx) : même mise en page que le PDF (rapport usine, alertes, historique, stock…), tableaux modifiables dans Word"
+      "Pertes de condensat : le bloc « Résultat (automatique) » (kg/j, t/j, L/j) s’affiche de nouveau, même si les paramètres ont été renommés dans l’Administration"
     ],
     "en": [
-      "New Word (.docx) export format: same layout as the PDF (plant report, alerts, history, stock…), editable tables in Word"
+      "Condensate loss: the “Result (automatic)” block (kg/d, t/d, L/d) is shown again, even if the parameters were renamed in Administration"
     ]
   }
 }

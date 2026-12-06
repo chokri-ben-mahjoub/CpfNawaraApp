@@ -146,6 +146,23 @@ class PlantParam {
     return PlantParam(key, labelKey, shown, kind: kind, choices: choices, okChoices: okChoices, storedUnit: unit, method: method);
   }
 
+  /// Le même paramètre avec les indicateurs du paramètre intégré (valeur
+  /// calculée, unité fixe), que la version personnalisée enregistrée en base
+  /// (libellé, unité, méthode modifiés) ne porte pas.
+  PlantParam withBuiltInFlags({required bool computed, required bool fixedUnit}) => PlantParam(
+    key,
+    labelKey,
+    unit,
+    kind: kind,
+    choices: choices,
+    okChoices: okChoices,
+    storedUnit: storedUnit,
+    fixedUnit: fixedUnit,
+    hidden: hidden,
+    computed: computed,
+    method: method,
+  );
+
   /// Valeur enregistrée (SI) → valeur affichée.
   double toDisplay(double v) => Units.display(v, _convertible);
 
@@ -369,7 +386,19 @@ List<PlantParam> get hiddenBuiltInParams => [
 
 PlantParam? _paramIn(String key, List<PlantParam>? preferred) {
   final override = PlantCustomCatalog.params[key];
-  if (override != null) return override;
+  if (override != null) {
+    // Un paramètre calculé (pertes de condensat...) modifié par
+    // l'administrateur doit rester calculé, sinon il devient un champ à saisir.
+    final base = _builtInParam(key, preferred);
+    if (base != null && (base.computed != override.computed || base.fixedUnit != override.fixedUnit)) {
+      return override.withBuiltInFlags(computed: base.computed, fixedUnit: base.fixedUnit);
+    }
+    return override;
+  }
+  return _builtInParam(key, preferred);
+}
+
+PlantParam? _builtInParam(String key, List<PlantParam>? preferred) {
   for (final p in preferred ?? const <PlantParam>[]) {
     if (p.key == key) return p;
   }
