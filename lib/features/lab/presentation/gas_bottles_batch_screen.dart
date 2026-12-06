@@ -2,10 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../core/auth/auth_providers.dart';
 import '../../../core/l10n/app_strings.dart';
-import '../../../core/models/user_role.dart';
-import 'gas_bottles_screen.dart' show stampGasReadingNow;
 import '../../../core/lab/gas_bottle_repository.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/responsive.dart';
@@ -53,7 +50,6 @@ class _GasBottlesBatchScreenState extends ConsumerState<GasBottlesBatchScreen> {
       if (v != null && v >= 0) values[b.id] = v;
     }
     final count = await ref.read(gasBottleControllerProvider.notifier).setPressures(values);
-    if (count > 0 && ref.read(currentRoleProvider) == UserRole.operator) await stampGasReadingNow(ref);
     messenger.showSnackBar(
       SnackBar(content: Text(count == 0 ? s('gasBatchNone') : '$count ${s('gasBatchSaved')}')),
     );

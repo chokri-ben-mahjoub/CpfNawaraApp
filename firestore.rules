@@ -184,7 +184,12 @@ service cloud.firestore {
       // Données (une collection par table de la base locale de l'app).
       match /{table}/{id} {
         allow read: if active(cid) && table in dataTables();
-        allow write: if table in dataTables() && writableBy(cid, table);
+        allow write: if table in dataTables() && (writableBy(cid, table)
+          // Date et heure du relevé des bouteilles de gaz : réglables par
+          // l'opérateur et l'ingénieur (seules lignes de app_config ouvertes).
+          || (table == 'app_config'
+              && id in ['gas_bottles_reading_date', 'gas_bottles_reading_time']
+              && hasRole(cid, ['ingenieur', 'operateur'])));
       }
 
       // Repère de la dernière modification : évite de relire toutes les

@@ -88,6 +88,17 @@ extension UserRoleX on UserRole {
     UserRole.reader => const <String>{},
   };
 
+  /// Lignes précises que ce rôle peut modifier dans une table qu'il ne peut
+  /// pas modifier en entier (table -> ids). Aujourd'hui : la date et l'heure
+  /// du relevé des bouteilles de gaz (table `app_config`), que l'opérateur et
+  /// l'ingénieur règlent à la saisie (voir `firestore.rules`).
+  Map<String, Set<String>> get writableRows => switch (this) {
+    UserRole.engineer || UserRole.operator => const {
+      'app_config': {'gas_bottles_reading_date', 'gas_bottles_reading_time'},
+    },
+    _ => const {},
+  };
+
   /// Valeur stockée dans Firestore (`users/{uid}.role`).
   String get storageKey => switch (this) {
     UserRole.admin => 'admin',

@@ -385,7 +385,7 @@ class SyncController extends StateNotifier<SyncState> {
     _startAutoSync();
     if (company != null && member?.active == true) {
       await _bindDevice(company);
-      await _engine!.prepareFirstSync(company.path, session.uid, writable: member!.role.writableTables);
+      await _engine!.prepareFirstSync(company.path, session.uid, writable: member!.role.writableTables, writableRows: member.role.writableRows);
       await syncNow();
     }
   }
@@ -618,11 +618,12 @@ class SyncController extends StateNotifier<SyncState> {
           _lastSyncWorthRetryingSoon = true;
           return;
         }
-        await _engine.prepareFirstSync(company.path, session.uid, writable: member.role.writableTables);
+        await _engine.prepareFirstSync(company.path, session.uid, writable: member.role.writableTables, writableRows: member.role.writableRows);
         final report = await _engine.sync(
           session,
           scope: company.path,
           writable: member.role.writableTables,
+          writableRows: member.role.writableRows,
           actor: _team.actorOf(session, member.name),
         );
         if (report.pulled > 0) {

@@ -1,11 +1,11 @@
 {
-  "version": "0.39.15",
+  "version": "0.39.16",
   "notes": {
     "fr": [
-      "Pertes de condensat : le bloc « Résultat (automatique) » (kg/j, t/j, L/j) s’affiche de nouveau, même si les paramètres ont été renommés dans l’Administration"
+      "Bouteilles de gaz : l’opérateur et l’ingénieur peuvent modifier la date et l’heure du relevé, et leur choix est bien conservé après synchronisation"
     ],
     "en": [
-      "Condensate loss: the “Result (automatic)” block (kg/d, t/d, L/d) is shown again, even if the parameters were renamed in Administration"
+      "Gas bottles: operators and engineers can edit the reading date and time, and their choice is now kept after sync"
     ]
   }
 }

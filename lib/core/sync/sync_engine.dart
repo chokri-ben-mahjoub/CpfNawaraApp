@@ -96,13 +96,15 @@ class SyncEngine {
   /// (`companies/{cid}`) sur cet appareil : les données saisies ici (hors
   /// données de démarrage jamais modifiées) des tables que le rôle peut
   /// modifier seront envoyées.
-  Future<void> prepareFirstSync(String scope, String uid, {Set<String>? writable}) async {
+  Future<void> prepareFirstSync(String scope, String uid, {Set<String>? writable, Map<String, Set<String>> writableRows = const {}}) async {
     final key = _key(scope, 'initialized', uid);
     if (await store.read(key) != null) return;
     final db = await openDatabase();
     for (final table in LocalDatabase.dataTables) {
       if (writable == null || writable.contains(table)) {
         await db.update(table, {'dirty': 1}, where: 'updated_at > 0');
+      } else if (writableRows[table] case final ids? when ids.isNotEmpty) {
+        await db.update(table, {'dirty': 1}, where: 'updated_at > 0 and ${_idIn(ids)}', whereArgs: ids.toList());
       }
     }
     await store.write(key, DateTime.now().toIso8601String());
@@ -123,12 +125,13 @@ class SyncEngine {
     AuthSession session, {
     required String scope,
     Set<String>? writable,
+    Map<String, Set<String>> writableRows = const {},
     AuditActor? actor,
   }) async {
     final allowed = writable ?? LocalDatabase.dataTables.toSet();
-    await _discardForbidden(scope, session, allowed);
+    await _discardForbidden(scope, session, allowed, writableRows);
     final pulled = await _pull(scope, session);
-    final pushed = await _push(scope, session, allowed, actor);
+    final pushed = await _push(scope, session, allowed, actor, writableRows);
     return SyncReport(pushed: pushed, pulled: pulled);
   }
 
@@ -144,11 +147,26 @@ class SyncEngine {
   /// Modifications locales d'une table que le rôle ne permet pas d'envoyer
   /// (ex: puits modifié avant de rejoindre l'équipe en opérateur) : elles
   /// sont abandonnées et la table est relue entièrement depuis Firestore.
-  Future<void> _discardForbidden(String scope, AuthSession session, Set<String> allowed) async {
+  Future<void> _discardForbidden(
+    String scope,
+    AuthSession session,
+    Set<String> allowed,
+    Map<String, Set<String>> writableRows,
+  ) async {
     final db = await openDatabase();
     for (final table in LocalDatabase.dataTables) {
       if (allowed.contains(table)) continue;
-      final dirty = await db.update(table, {'dirty': 0, 'updated_at': 0}, where: 'dirty = 1');
+      // Lignes précises autorisées (ex: date/heure du relevé des bouteilles
+      // de gaz) : seules les autres lignes modifiées sont abandonnées.
+      final ids = writableRows[table] ?? const <String>{};
+      final dirty = ids.isEmpty
+          ? await db.update(table, {'dirty': 0, 'updated_at': 0}, where: 'dirty = 1')
+          : await db.update(
+              table,
+              {'dirty': 0, 'updated_at': 0},
+              where: 'dirty = 1 and not (${_idIn(ids)})',
+              whereArgs: ids.toList(),
+            );
       final deletions = await db.delete('sync_deletions', where: 'table_name = ?', whereArgs: [table]);
       if (dirty > 0 || deletions > 0) await store.write(_key(scope, 'last', '${session.uid}_$table'), null);
     }
@@ -170,16 +188,28 @@ class SyncEngine {
     ],
   };
 
-  Future<int> _push(String scope, AuthSession session, Set<String> allowed, AuditActor? actor) async {
+  /// Condition SQL « id dans la liste » (une valeur `?` par id).
+  static String _idIn(Set<String> ids) => 'id in (${List.filled(ids.length, '?').join(', ')})';
+
+  Future<int> _push(
+    String scope,
+    AuthSession session,
+    Set<String> allowed,
+    AuditActor? actor,
+    Map<String, Set<String>> writableRows,
+  ) async {
     final db = await openDatabase();
     final describe = _Describer(db);
     var count = 0;
     for (final table in LocalDatabase.dataTables) {
-      if (!allowed.contains(table)) continue;
+      final rowIds = allowed.contains(table) ? const <String>{} : (writableRows[table] ?? const <String>{});
+      if (!allowed.contains(table) && rowIds.isEmpty) continue;
       // Boucle par lots ; garde-fou contre une boucle infinie si une ligne
       // est modifiée en continu pendant l'envoi.
       for (var guard = 0; guard < 200; guard++) {
-        final rows = await db.query(table, where: 'dirty = 1', limit: _pushBatch);
+        final rows = rowIds.isEmpty
+            ? await db.query(table, where: 'dirty = 1', limit: _pushBatch)
+            : await db.query(table, where: 'dirty = 1 and ${_idIn(rowIds)}', whereArgs: rowIds.toList(), limit: _pushBatch);
         if (rows.isEmpty) break;
         final writes = <Map<String, Object?>>[];
         final previous = actor == null ? const <String, Map<String, Object?>?>{} : await _previousDocs(scope, session, table, rows);
