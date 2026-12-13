@@ -1,11 +1,13 @@
 {
-  "version": "0.39.17",
+  "version": "0.39.18",
   "notes": {
     "fr": [
-      "Test de puits (saisie groupée) : les analyses datées d’années antérieures (2020, 2022…) sont de nouveau enregistrées à la date choisie"
+      "Usine : une analyse antidatée (2019, 2022…) s’affiche immédiatement après l’enregistrement, au lieu de rester sur le jour courant",
+      "Usine : l’historique d’un point peut charger les analyses plus anciennes (au-delà des 60 plus récentes)"
     ],
     "en": [
-      "Well test (batch entry): analyses dated in earlier years (2020, 2022…) are now saved again with the chosen date"
+      "Plant: a backdated analysis (2019, 2022…) is now shown immediately after saving instead of staying on the current day",
+      "Plant: a point’s history can load older analyses (beyond the 60 most recent)"
     ]
   }
 }
