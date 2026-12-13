@@ -253,7 +253,11 @@ class _BatchEntryScreenState extends ConsumerState<BatchEntryScreen> {
                                 final picked = await showDatePicker(
                                   context: context,
                                   initialDate: _date,
-                                  firstDate: DateTime(now.year - 2),
+                                  // Pas de limite « 2 ans en arrière » : les
+                                  // tests/analyses historiques (2020, 2022...)
+                                  // doivent pouvoir être saisis, comme dans les
+                                  // autres écrans (interventions, usine, tours).
+                                  firstDate: DateTime(2000),
                                   lastDate: now,
                                 );
                                 if (picked != null) setState(() => _date = picked);
