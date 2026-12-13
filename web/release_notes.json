@@ -1,11 +1,11 @@
 {
-  "version": "0.39.16",
+  "version": "0.39.17",
   "notes": {
     "fr": [
-      "Bouteilles de gaz : l’opérateur et l’ingénieur peuvent modifier la date et l’heure du relevé, et leur choix est bien conservé après synchronisation"
+      "Test de puits (saisie groupée) : les analyses datées d’années antérieures (2020, 2022…) sont de nouveau enregistrées à la date choisie"
     ],
     "en": [
-      "Gas bottles: operators and engineers can edit the reading date and time, and their choice is now kept after sync"
+      "Well test (batch entry): analyses dated in earlier years (2020, 2022…) are now saved again with the chosen date"
     ]
   }
 }
