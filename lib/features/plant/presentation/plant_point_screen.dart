@@ -303,6 +303,8 @@ class _HistorySection extends ConsumerStatefulWidget {
 }
 
 class _HistorySectionState extends ConsumerState<_HistorySection> {
+  static const _pageSize = 60;
+  int _limit = _pageSize;
   bool _selecting = false;
   final _selected = <String>{};
 
@@ -311,7 +313,8 @@ class _HistorySectionState extends ConsumerState<_HistorySection> {
     final scheme = Theme.of(context).colorScheme;
     final locale = ref.watch(localeProvider);
     String s(String key) => tr(locale, key);
-    final shown = widget.history.take(60).toList();
+    final shown = widget.history.take(_limit).toList();
+    final hasMore = widget.history.length > shown.length;
     final allSelected =
         shown.isNotEmpty && shown.every((a) => _selected.contains(a.id));
 
@@ -392,6 +395,14 @@ class _HistorySectionState extends ConsumerState<_HistorySection> {
                   ),
                 ],
               ],
+            ),
+          ),
+        if (hasMore)
+          Center(
+            child: TextButton.icon(
+              onPressed: () => setState(() => _limit += _pageSize),
+              icon: const Icon(Icons.expand_more, size: 18),
+              label: Text(s('auditLoadMore')),
             ),
           ),
       ],

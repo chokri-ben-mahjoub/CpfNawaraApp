@@ -206,6 +206,10 @@ class _PlantEntryScreenState extends ConsumerState<PlantEntryScreen> {
           },
         );
     if (!mounted) return;
+    // Affiche directement le jour qui vient d'être saisi : sinon l'écran
+    // reste sur le jour courant (aujourd'hui) et une analyse antidatée
+    // (2019, 2022...) semble ne pas avoir été enregistrée.
+    ref.read(plantDayProvider.notifier).state = DateTime(_date.year, _date.month, _date.day);
     Navigator.of(context).pop();
     AppToast.show(s('plantEntrySaved'), type: ToastType.success);
   }

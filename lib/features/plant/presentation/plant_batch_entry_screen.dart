@@ -151,6 +151,9 @@ class _PlantBatchEntryScreenState extends ConsumerState<PlantBatchEntryScreen> {
       AppToast.show(tr(locale, 'plantEntryEmpty'), type: ToastType.warning);
       return;
     }
+    // Affiche le jour saisi après l'enregistrement en série (une date
+    // antidatée doit apparaître tout de suite, comme pour la saisie simple).
+    ref.read(plantDayProvider.notifier).state = DateTime(_date.year, _date.month, _date.day);
     context.pop();
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
