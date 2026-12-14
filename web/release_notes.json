@@ -1,11 +1,11 @@
 {
-  "version": "0.39.23",
+  "version": "0.39.24",
   "notes": {
     "fr": [
-      "Pigging Operation : les runs (tableau, commentaire, photo) figurent aussi dans les rapports Word, et l’écran Pigging s’exporte en Word"
+      "Pigging Operation : condensat et eau estimés recueillis au séparateur de test (m³), saisis et repris dans les rapports et exports"
     ],
     "en": [
-      "Pigging Operation: runs (table, comment, photo) are now also in Word reports, and the Pigging screen can export to Word"
+      "Pigging Operation: estimated condensate and water collected in the test separator (m³), entered and shown in reports and exports"
     ]
   }
 }
