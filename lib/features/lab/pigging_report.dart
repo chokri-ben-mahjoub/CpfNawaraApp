@@ -44,8 +44,8 @@ pw.Widget _cell(String text, {PdfColor? bg, PdfColor? fg, bool bold = false, dou
 /// Analysis Result (Salt, Iron, Sand en W%) / Sludge Collected (kg) ; les
 /// commentaires des runs suivent sous le tableau.
 pw.Widget piggingFlowlineTable(String flowline, List<PiggingRun> runs) {
-  const runFlex = 9, typeFlex = 14, dateFlex = 11, resFlex = 8, sludgeFlex = 11, volFlex = 15;
-  const headH = 18.0, rowH = 20.0;
+  const runFlex = 9, typeFlex = 14, dateFlex = 11, resFlex = 9, sludgeFlex = 11, volFlex = 15;
+  const headH = 22.0, rowH = 20.0;
 
   pw.Widget head(String text, int flex) =>
       pw.Expanded(flex: flex, child: _cell(text, bg: _slate, fg: PdfColors.white, bold: true, size: 7.5, height: headH * 2));

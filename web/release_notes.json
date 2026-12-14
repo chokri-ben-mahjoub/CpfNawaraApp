@@ -2,10 +2,10 @@
   "version": "0.39.32",
   "notes": {
     "fr": [
-      "Export Excel : en-têtes à la ligne, largeurs de colonnes adaptées et texte long des cellules à la ligne"
+      "Rapports Relevé puits et Pigging : en-têtes de colonnes complets (plus de texte coupé) et valeurs arrondies"
     ],
     "en": [
-      "Excel export: wrapped headers, adapted column widths and wrapped long cell text"
+      "Well Reading and Pigging reports: complete column headers (no more cut text) and rounded values"
     ]
   }
 }

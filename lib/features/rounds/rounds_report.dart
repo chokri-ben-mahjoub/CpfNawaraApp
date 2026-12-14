@@ -47,7 +47,7 @@ const _cols = [
 
 String _num(double? v) {
   if (v == null) return '';
-  return v == v.roundToDouble() ? v.toInt().toString() : v.toString();
+  return v == v.roundToDouble() ? v.toInt().toString() : double.parse(v.toStringAsFixed(4)).toString();
 }
 
 pw.Widget _cell(String text, {PdfColor? bg, PdfColor? fg, bool bold = false, double size = 7, pw.Alignment align = pw.Alignment.center, double? height}) {
@@ -101,7 +101,7 @@ Future<Uint8List> buildRoundsPdf({
                     _cell(c.group, bg: _slate, fg: PdfColors.white, bold: true, size: 7, height: headH),
                     pw.Row(children: [
                       for (final sub in c.subs)
-                        pw.Expanded(child: _cell(sub, bg: _slate, fg: PdfColors.white, bold: true, size: 6.5, height: headH)),
+                        pw.Expanded(child: _cell(sub, bg: _slate, fg: PdfColors.white, bold: true, size: sub.length > 14 ? 5.8 : 6.5, height: headH)),
                     ]),
                   ]),
           ),
