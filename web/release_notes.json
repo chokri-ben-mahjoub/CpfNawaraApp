@@ -1,5 +1,5 @@
 {
-  "version": "0.39.29",
+  "version": "0.39.30",
   "notes": {
     "fr": [
       "Export PDF : colonnes des grands tableaux (analyses usine) corrigées, plus de mots coupés lettre par lettre ; page A3 si besoin"
