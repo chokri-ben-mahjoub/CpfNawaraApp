@@ -1,11 +1,11 @@
 {
-  "version": "0.39.24",
+  "version": "0.39.25",
   "notes": {
     "fr": [
-      "Pigging Operation : condensat et eau estimés recueillis au séparateur de test (m³), saisis et repris dans les rapports et exports"
+      "Relevé puits : le rapport Word reprend les runs de pigging du jour, avec commentaires et photos"
     ],
     "en": [
-      "Pigging Operation: estimated condensate and water collected in the test separator (m³), entered and shown in reports and exports"
+      "Well Reading: the Word report now includes the day's pigging runs, with comments and photos"
     ]
   }
 }
