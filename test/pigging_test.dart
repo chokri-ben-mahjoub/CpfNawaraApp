@@ -1,5 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
+import 'package:puitstrack/core/export/docx_writer.dart';
+import 'package:puitstrack/core/export/pdf_export_settings.dart';
 import 'package:puitstrack/core/lab/pigging_repository.dart';
 import 'package:puitstrack/core/models/well_round.dart';
 import 'package:puitstrack/features/lab/pigging_report.dart';
@@ -52,6 +54,14 @@ void main() {
     final a = await buildPiggingPdf(runs: withPhoto);
     final b = await buildPiggingPdf(runs: [withPhoto.first.copyWithoutPhoto()]);
     expect(a.length, greaterThan(b.length));
+  });
+
+  test('Word : tableau et photo', () async {
+    const png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+    final r = [PiggingRun(id: 'a', flowline: 'Ritma#1', runLabel: 'Run-1', date: '2026-12-12', photo: png)];
+    final blocks = piggingDocxBlocks(r, PdfExportSettings());
+    expect(blocks.whereType<DocxImage>().length, 1);
+    expect(blocks.whereType<DocxTable>().length, 1);
   });
 
   test('export tableau', () {

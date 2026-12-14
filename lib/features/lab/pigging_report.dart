@@ -5,7 +5,11 @@ import 'package:intl/intl.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
+import '../../core/l10n/app_strings.dart' show currentAppName;
+import '../../core/export/docx_table_exporter.dart';
+import '../../core/export/docx_writer.dart';
 import '../../core/export/export_table.dart';
+import '../../core/export/pdf_export_settings.dart';
 import '../../core/lab/pigging_repository.dart';
 
 const _slate = PdfColor.fromInt(0xFF44546A);
@@ -176,3 +180,61 @@ ExportTable piggingExportTable(List<PiggingRun> runs) => ExportTable(
         [e.key, r.runLabel, r.pigType, DateOnly(r.day), r.salt, r.iron, r.sand, r.sludgeKg, r.comment, r.operatorName],
   ],
 );
+
+/// Blocs Word « Pigging Operation » (un tableau par flowline, puis le
+/// commentaire et la photo de chaque run) à insérer dans un document Word.
+List<DocxBlock> piggingDocxBlocks(List<PiggingRun> runs, PdfExportSettings cfg) {
+  final wl = DocxLook(cfg);
+  final k = cfg.textScale;
+  final blocks = <DocxBlock>[];
+  for (final e in groupPiggingByFlowline(runs).entries) {
+    blocks.add(wl.title('${_safe(e.key)} Flowline Pigging Operation', cfg.style.tableTitle, size: 12, before: 18, after: 4));
+    blocks.add(
+      wl.table(
+        headers: ['Pigging Run', 'Pig Type', 'Date', 'Salt (W%)', 'Iron (W%)', 'Sand (W%)', 'Sludge Collected (kg)', 'Comment'],
+        weights: [1.4, 2, 1.6, 1.2, 1.2, 1.2, 1.8, 2.6],
+        fontSize: 8.5 * k,
+        rows: [
+          for (final r in e.value)
+            [
+              DocxCell.text(_safe(r.runLabel)),
+              DocxCell.text(_safe(r.pigType)),
+              DocxCell.text(_date(r.date), align: DocxAlign.center),
+              DocxCell.text(piggingNumber(r.salt), align: DocxAlign.center),
+              DocxCell.text(piggingNumber(r.iron), align: DocxAlign.center),
+              DocxCell.text(piggingNumber(r.sand), align: DocxAlign.center),
+              DocxCell.text(piggingNumber(r.sludgeKg), align: DocxAlign.center),
+              DocxCell.text(_safe(r.comment)),
+            ],
+        ],
+      ),
+    );
+    for (final r in e.value) {
+      if (r.photo == null) continue;
+      try {
+        final raw = base64Decode(r.photo!);
+        blocks.add(DocxPara.text(_safe(r.runLabel), bold: true, size: 9, color: '0B1E2D', spaceBefore: 8, spaceAfter: 2, keepNext: true));
+        blocks.add(DocxImage(raw, width: 150 * docxImageRatio(raw), height: 150));
+      } catch (_) {}
+    }
+  }
+  return blocks;
+}
+
+/// Word autonome des runs fournis.
+Future<Uint8List> buildPiggingDocx({required List<PiggingRun> runs, String? subtitle}) async {
+  final cfg = await PdfExportSettings.load();
+  final wl = DocxLook(cfg);
+  return wl
+      .document(
+        blocks: [
+          DocxPara.text('Flowline Pigging Operation', align: DocxAlign.center, bold: true, size: 16 * cfg.textScale, color: '44546A'),
+          if (subtitle != null && subtitle.isNotEmpty) DocxPara.text(_safe(subtitle), align: DocxAlign.center, size: 10 * cfg.textScale, color: '757575'),
+          ...piggingDocxBlocks(runs, cfg),
+        ],
+        title: 'Flowline Pigging Operation',
+        headerName: currentAppName,
+        landscape: true,
+      )
+      .encode();
+}

@@ -783,29 +783,7 @@ Future<Uint8List> buildPlantDailyReport({
         ),
       );
     }
-    for (final e in groupPiggingByFlowline(pigging).entries) {
-      blocks.add(wl.title('${_safe(e.key)} Flowline Pigging Operation', ttSpec, size: 12, before: 18, after: 4));
-      blocks.add(
-        wl.table(
-          headers: ['Pigging Run', 'Pig Type', 'Date', 'Salt (W%)', 'Iron (W%)', 'Sand (W%)', 'Sludge Collected (kg)', 'Comment'],
-          weights: [1.4, 2, 1.6, 1.2, 1.2, 1.2, 1.8, 2.6],
-          fontSize: 8.5 * k,
-          rows: [
-            for (final r in e.value)
-              [
-                DocxCell.text(_safe(r.runLabel)),
-                DocxCell.text(_safe(r.pigType)),
-                DocxCell.text(r.date, align: DocxAlign.center),
-                DocxCell.text(piggingNumber(r.salt), align: DocxAlign.center),
-                DocxCell.text(piggingNumber(r.iron), align: DocxAlign.center),
-                DocxCell.text(piggingNumber(r.sand), align: DocxAlign.center),
-                DocxCell.text(piggingNumber(r.sludgeKg), align: DocxAlign.center),
-                DocxCell.text(_safe(r.comment)),
-              ],
-          ],
-        ),
-      );
-    }
+    blocks.addAll(piggingDocxBlocks(pigging, pdfCfg));
     if (options.signatureBottom) {
       blocks.add(DocxPara.text('${t('plantReportDateLabel')}: $reportDay', bold: true, size: 11, spaceBefore: 22));
       if (operatorName.isNotEmpty) {

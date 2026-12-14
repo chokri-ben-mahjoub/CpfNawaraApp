@@ -52,6 +52,7 @@ class PiggingScreen extends ConsumerWidget {
         baseName: 'Pigging_Operation',
         pdfHeaderName: 'Flowline Pigging Operation',
         pdfBuilder: () => buildPiggingPdf(runs: runs, subtitle: filter),
+        docxBuilder: () => buildPiggingDocx(runs: runs, subtitle: filter),
         tables: [piggingExportTable(runs)],
       );
     }
