@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:intl/intl.dart';
@@ -48,6 +49,13 @@ pw.Widget piggingFlowlineTable(String flowline, List<PiggingRun> runs) {
       pw.Expanded(child: _cell(text, bg: _slate, fg: PdfColors.white, bold: true, size: 7.5, height: headH));
 
   final commented = runs.where((r) => r.comment.trim().isNotEmpty).toList();
+  final photos = <(String, pw.MemoryImage)>[];
+  for (final r in runs) {
+    if (r.photo == null) continue;
+    try {
+      photos.add((r.runLabel, pw.MemoryImage(base64Decode(r.photo!))));
+    } catch (_) {}
+  }
 
   return pw.Column(
     crossAxisAlignment: pw.CrossAxisAlignment.stretch,
@@ -92,6 +100,21 @@ pw.Widget piggingFlowlineTable(String flowline, List<PiggingRun> runs) {
             child: _cell(r.comment, size: 7.5, align: pw.Alignment.centerLeft),
           ),
         ]),
+      if (photos.isNotEmpty) ...[
+        pw.SizedBox(height: 8),
+        pw.Wrap(
+          spacing: 10,
+          runSpacing: 8,
+          children: [
+            for (final (label, img) in photos)
+              pw.Column(children: [
+                pw.Image(img, height: 140, fit: pw.BoxFit.contain),
+                pw.SizedBox(height: 2),
+                pw.Text(_safe(label), style: pw.TextStyle(fontSize: 7.5, fontWeight: pw.FontWeight.bold)),
+              ]),
+          ],
+        ),
+      ],
     ],
   );
 }

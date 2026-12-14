@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -11,6 +13,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/app_toast.dart';
 import '../../../core/widgets/responsive.dart';
 import '../../admin/presentation/widgets/admin_widgets.dart';
+import '../../plant/presentation/plant_schema_screens.dart' show pickSchemaImage;
 import '../pigging_report.dart';
 
 /// Flowline sélectionnée (null = toutes).
@@ -117,7 +120,7 @@ class PiggingScreen extends ConsumerWidget {
                   ],
                   card: (context, r) => AdminCard(
                     leading: const IconBadge(Icons.cleaning_services_outlined, color: accentColor),
-                    title: '${r.flowline} · ${r.runLabel}',
+                    title: '${r.flowline} · ${r.runLabel}${r.photo == null ? '' : ' 📷'}',
                     subtitle: '${r.pigType.isEmpty ? '—' : r.pigType} · ${_dateText(r)}\n'
                         'Salt ${piggingNumber(r.salt).ifEmpty('—')} · Iron ${piggingNumber(r.iron).ifEmpty('—')} · '
                         'Sand ${piggingNumber(r.sand).ifEmpty('—')} · Sludge ${piggingNumber(r.sludgeKg).ifEmpty('—')} kg',
@@ -153,6 +156,7 @@ class _PiggingFormSheetState extends ConsumerState<_PiggingFormSheet> {
   late final TextEditingController _sludge;
   late final TextEditingController _comment;
   late DateTime _day;
+  String? _photo;
 
   bool get _isNew => widget.existing == null;
 
@@ -169,6 +173,7 @@ class _PiggingFormSheetState extends ConsumerState<_PiggingFormSheet> {
     _sand = TextEditingController(text: piggingNumber(e?.sand));
     _sludge = TextEditingController(text: piggingNumber(e?.sludgeKg));
     _comment = TextEditingController(text: e?.comment ?? '');
+    _photo = e?.photo;
     _day = e?.day ?? DateTime.now();
     _day = DateTime(_day.year, _day.month, _day.day);
   }
@@ -204,12 +209,19 @@ class _PiggingFormSheetState extends ConsumerState<_PiggingFormSheet> {
       sand: _num(_sand),
       sludgeKg: _num(_sludge),
       comment: _comment.text,
+      photo: _photo,
       operatorName: widget.existing?.operatorName.isNotEmpty == true
           ? widget.existing!.operatorName
           : (ref.read(profileProvider)?.fullName ?? ''),
     );
     AppToast.show(s(_isNew ? 'piggingAdded' : 'piggingUpdated'), type: ToastType.success);
     if (mounted) Navigator.of(context).pop();
+  }
+
+  Future<void> _pickPhoto() async {
+    final locale = ref.read(localeProvider);
+    final image = await pickSchemaImage(context, (key) => tr(locale, key));
+    if (image != null && mounted) setState(() => _photo = image.base64);
   }
 
   Future<void> _delete() async {
@@ -334,6 +346,39 @@ class _PiggingFormSheetState extends ConsumerState<_PiggingFormSheet> {
             maxLines: 4,
             decoration: InputDecoration(labelText: s('piggingComment')),
           ),
+          const SizedBox(height: 16),
+          Text(s('plantPhotoLabel'), style: const TextStyle(fontWeight: FontWeight.w800)),
+          const SizedBox(height: 8),
+          if (_photo == null)
+            OutlinedButton.icon(
+              onPressed: _pickPhoto,
+              icon: const Icon(Icons.add_a_photo_outlined),
+              label: Text(s('plantPhotoAdd')),
+            )
+          else
+            ClipRRect(
+              borderRadius: BorderRadius.circular(16),
+              child: Stack(
+                children: [
+                  Image.memory(base64Decode(_photo!), height: 180, width: double.infinity, fit: BoxFit.cover),
+                  Positioned(
+                    top: 6,
+                    right: 6,
+                    child: Row(
+                      children: [
+                        IconButton.filledTonal(tooltip: s('plantPhotoReplace'), icon: const Icon(Icons.sync), onPressed: _pickPhoto),
+                        const SizedBox(width: 6),
+                        IconButton.filledTonal(
+                          tooltip: s('plantPhotoRemove'),
+                          icon: const Icon(Icons.delete_outline),
+                          onPressed: () => setState(() => _photo = null),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
           const SizedBox(height: 20),
           SizedBox(
             height: 50,

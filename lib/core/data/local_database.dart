@@ -22,7 +22,7 @@ class LocalDatabase {
   static final LocalDatabase instance = LocalDatabase._();
 
   /// Version du schéma (voir `onUpgrade`), enregistrée dans les sauvegardes.
-  static const schemaVersion = 39;
+  static const schemaVersion = 40;
 
   /// Tables sauvegardées / restaurées / synchronisées.
   static const dataTables = [
@@ -429,6 +429,11 @@ class LocalDatabase {
           if (paramCols.isNotEmpty && !paramCols.any((c) => c['name'] == 'method')) {
             await db.execute("alter table plant_params add column method text not null default ''");
           }
+          // Photo d'un run de pigging (v40) : ajoutée si la table existe sans elle.
+          final pigCols = await db.rawQuery('pragma table_info(pigging_runs)');
+          if (pigCols.isNotEmpty && !pigCols.any((c) => c['name'] == 'photo')) {
+            await db.execute('alter table pigging_runs add column photo text');
+          }
           final cols = await db.rawQuery('pragma table_info(stock_items)');
           if (cols.isNotEmpty && !cols.any((c) => c['name'] == 'packaging')) {
             await db.execute("alter table stock_items add column packaging text not null default ''");
@@ -723,6 +728,7 @@ class LocalDatabase {
         sand real,
         sludge_kg real,
         comment text,
+        photo text,
         operator_name text not null default '',
         sort_order integer not null default 0,
         updated_at integer not null default 0,

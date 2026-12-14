@@ -28,6 +28,9 @@ class PiggingRun {
   final double? sand;
   final double? sludgeKg;
   final String comment;
+
+  /// Photo jointe (JPEG en base64), facultative.
+  final String? photo;
   final String operatorName;
   final int sortOrder;
 
@@ -42,6 +45,7 @@ class PiggingRun {
     this.sand,
     this.sludgeKg,
     this.comment = '',
+    this.photo,
     this.operatorName = '',
     this.sortOrder = 0,
   });
@@ -65,6 +69,7 @@ class PiggingRun {
     'sand': sand,
     'sludge_kg': sludgeKg,
     'comment': comment.isEmpty ? null : comment,
+    'photo': photo,
     'operator_name': operatorName,
   };
 
@@ -79,6 +84,7 @@ class PiggingRun {
     sand: (row['sand'] as num?)?.toDouble(),
     sludgeKg: (row['sludge_kg'] as num?)?.toDouble(),
     comment: row['comment'] as String? ?? '',
+    photo: row['photo'] as String?,
     operatorName: row['operator_name'] as String? ?? '',
     sortOrder: (row['sort_order'] as num?)?.toInt() ?? 0,
   );
@@ -141,6 +147,7 @@ class PiggingController extends StateNotifier<List<PiggingRun>> {
     double? sand,
     double? sludgeKg,
     String comment = '',
+    String? photo,
     String operatorName = '',
   }) async {
     final db = await LocalDatabase.instance.database;
@@ -155,6 +162,7 @@ class PiggingController extends StateNotifier<List<PiggingRun>> {
       sand: sand,
       sludgeKg: sludgeKg,
       comment: comment.trim(),
+      photo: photo,
       operatorName: operatorName,
     );
     if (id == null) {

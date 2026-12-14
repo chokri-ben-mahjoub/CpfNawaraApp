@@ -8,6 +8,10 @@ import 'package:puitstrack/features/rounds/rounds_report.dart';
 PiggingRun _run(String line, String label, String date, {double? salt, double? sludge, String comment = ''}) =>
     PiggingRun(id: '$line$label', flowline: line, runLabel: label, pigType: 'Foam pig', date: date, salt: salt, iron: 0, sand: 70, sludgeKg: sludge, comment: comment);
 
+extension on PiggingRun {
+  PiggingRun copyWithoutPhoto() => PiggingRun(id: id, flowline: flowline, runLabel: runLabel, date: date);
+}
+
 void main() {
   setUpAll(() => initializeDateFormatting('en'));
 
@@ -40,6 +44,14 @@ void main() {
     );
     final without = await buildRoundsPdf(day: DateTime(2026, 12, 12), wells: const {}, rounds: <WellRound>[], s: (k) => k);
     expect(rounds.length, greaterThan(without.length));
+  });
+
+  test('PDF avec photo jointe', () async {
+    const png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+    final withPhoto = [PiggingRun(id: 'a', flowline: 'Ritma-1', runLabel: 'Run-1', date: '2026-12-12', photo: png)];
+    final a = await buildPiggingPdf(runs: withPhoto);
+    final b = await buildPiggingPdf(runs: [withPhoto.first.copyWithoutPhoto()]);
+    expect(a.length, greaterThan(b.length));
   });
 
   test('export tableau', () {
