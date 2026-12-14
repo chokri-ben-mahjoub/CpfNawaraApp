@@ -1,5 +1,5 @@
 {
-  "version": "0.39.30",
+  "version": "0.39.31",
   "notes": {
     "fr": [
       "Export Word : colonnes des grands tableaux corrigées (plus de mots ni de dates coupés), page A3 si besoin"
