@@ -2,10 +2,10 @@
   "version": "0.39.27",
   "notes": {
     "fr": [
-      "Pigging : l’export se fait par mois (choix du mois avant l’export PDF, Word ou Excel)"
+      "Rapport Usine : le relevé des bouteilles de gaz est maintenant affiché sur la dernière page"
     ],
     "en": [
-      "Pigging: export by month (pick the month before the PDF, Word or Excel export)"
+      "Plant report: the gas bottles survey is now shown on the last page"
     ]
   }
 }

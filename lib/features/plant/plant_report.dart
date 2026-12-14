@@ -762,7 +762,9 @@ Future<Uint8List> buildPlantDailyReport({
       blocks.add(const DocxPageBreak());
     }
     blocks.addAll(dx);
+    blocks.addAll(piggingDocxBlocks(pigging, pdfCfg));
     if (gasBottles.isNotEmpty) {
+      blocks.add(const DocxPageBreak());
       blocks.add(wl.title(t('plantGasBottlesSurveyTitle'), ttSpec, size: 12, before: 18, after: 4));
       if (gasBottlesReadingTime.isNotEmpty) {
         blocks.add(DocxPara.text('${t('plantGasBottlesReadingTime')}: $gasBottlesReadingTime', bold: true, size: 9, color: wNavy, spaceAfter: 4, keepNext: true));
@@ -783,7 +785,6 @@ Future<Uint8List> buildPlantDailyReport({
         ),
       );
     }
-    blocks.addAll(piggingDocxBlocks(pigging, pdfCfg));
     if (options.signatureBottom) {
       blocks.add(DocxPara.text('${t('plantReportDateLabel')}: $reportDay', bold: true, size: 11, spaceBefore: 22));
       if (operatorName.isNotEmpty) {
@@ -908,8 +909,9 @@ Future<Uint8List> buildPlantDailyReport({
           pw.NewPage(),
         ],
         ...sections,
+        ...piggingPdfSections(pigging),
         if (gasBottles.isNotEmpty) ...[
-          pw.SizedBox(height: 20),
+          pw.NewPage(),
           tableTitleW(t('plantGasBottlesSurveyTitle'), 12),
           if (gasBottlesReadingTime.isNotEmpty) ...[
             pw.SizedBox(height: 4),
@@ -929,7 +931,6 @@ Future<Uint8List> buildPlantDailyReport({
             ],
           ),
         ],
-        ...piggingPdfSections(pigging),
         if (options.signatureBottom) ...[
           pw.SizedBox(height: 24),
           signatureBlock(),
