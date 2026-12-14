@@ -1,5 +1,5 @@
 {
-  "version": "0.39.28",
+  "version": "0.39.29",
   "notes": {
     "fr": [
       "Relevé puits : le relevé des bouteilles de gaz est maintenant affiché sur la dernière page du rapport (PDF et Word)"
