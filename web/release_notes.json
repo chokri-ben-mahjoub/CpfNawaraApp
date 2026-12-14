@@ -1,11 +1,11 @@
 {
-  "version": "0.39.21",
+  "version": "0.39.22",
   "notes": {
     "fr": [
-      "Pigging Operation : photo jointe à chaque run, reprise sous le tableau des rapports PDF"
+      "Pigging Operation : flowlines proposées d’office (Ritma#1, Ahlem#1/2, Shalbia#1, Nawara#1/2, Folla#1)"
     ],
     "en": [
-      "Pigging Operation: a photo can be attached to each run and is shown under the table in PDF reports"
+      "Pigging Operation: flowlines suggested by default (Ritma#1, Ahlem#1/2, Shalbia#1, Nawara#1/2, Folla#1)"
     ]
   }
 }
