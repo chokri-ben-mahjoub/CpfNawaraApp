@@ -1,0 +1,50 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/date_symbol_data_local.dart';
+import 'package:puitstrack/core/lab/pigging_repository.dart';
+import 'package:puitstrack/core/models/well_round.dart';
+import 'package:puitstrack/features/lab/pigging_report.dart';
+import 'package:puitstrack/features/rounds/rounds_report.dart';
+
+PiggingRun _run(String line, String label, String date, {double? salt, double? sludge, String comment = ''}) =>
+    PiggingRun(id: '$line$label', flowline: line, runLabel: label, pigType: 'Foam pig', date: date, salt: salt, iron: 0, sand: 70, sludgeKg: sludge, comment: comment);
+
+void main() {
+  setUpAll(() => initializeDateFormatting('en'));
+
+  final runs = [
+    _run('Ritma-1', 'Run-1', '2026-12-12', salt: 30, sludge: 7, comment: 'Heavy sludge'),
+    _run('Ritma-1', 'Run-2', '2026-12-12', sludge: 0),
+    _run('Ahlem-1', 'Run-1', '2026-12-13', salt: 13.8, sludge: 2),
+  ];
+
+  test('regroupement par flowline et formats de nombres', () {
+    final g = groupPiggingByFlowline(runs);
+    expect(g.keys.toList(), ['Ahlem-1', 'Ritma-1']);
+    expect(g['Ritma-1']!.map((r) => r.runLabel), ['Run-1', 'Run-2']);
+    expect(piggingNumber(30), '30');
+    expect(piggingNumber(13.8), '13.8');
+    expect(piggingNumber(null), '');
+    expect(runs.first.hasAnalysis, isTrue);
+    expect(runs.first.day, DateTime(2026, 12, 12));
+  });
+
+  test('PDF autonome et PDF du relevé puits avec pigging', () async {
+    final pdf = await buildPiggingPdf(runs: runs);
+    expect(pdf.length, greaterThan(1000));
+    final rounds = await buildRoundsPdf(
+      day: DateTime(2026, 12, 12),
+      wells: const {},
+      rounds: <WellRound>[],
+      s: (k) => k,
+      pigging: runs,
+    );
+    final without = await buildRoundsPdf(day: DateTime(2026, 12, 12), wells: const {}, rounds: <WellRound>[], s: (k) => k);
+    expect(rounds.length, greaterThan(without.length));
+  });
+
+  test('export tableau', () {
+    final t = piggingExportTable(runs);
+    expect(t.rows.length, 3);
+    expect(t.rows.first.first, 'Ahlem-1');
+  });
+}

@@ -29,6 +29,7 @@ List<(IconData, String, String)> homeShortcuts(UserRole role) => [
       if (role.canManageOps) (Icons.inventory_2_outlined, 'stockTitle', '/stock'),
       if (role.canManageOps) (Icons.propane_tank_outlined, 'gasBottlesTitle', '/gas-bottles'),
       if (role.canManageOps) (Icons.biotech_outlined, 'sampleManifestTitle', '/sample-manifest'),
+      if (role.canManageOps) (Icons.cleaning_services_outlined, 'piggingTitle', '/pigging'),
       (Icons.precision_manufacturing_outlined, 'machineTestTitle', '/machine-test'),
       (Icons.menu_book_outlined, 'sopTitle', '/sop'),
       if (role.canConfigure) (Icons.history_rounded, 'adminAudit', '/admin/audit'),

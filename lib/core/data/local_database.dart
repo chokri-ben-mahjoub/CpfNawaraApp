@@ -22,7 +22,7 @@ class LocalDatabase {
   static final LocalDatabase instance = LocalDatabase._();
 
   /// Version du schéma (voir `onUpgrade`), enregistrée dans les sauvegardes.
-  static const schemaVersion = 38;
+  static const schemaVersion = 39;
 
   /// Tables sauvegardées / restaurées / synchronisées.
   static const dataTables = [
@@ -54,6 +54,8 @@ class LocalDatabase {
     'sample_manifest',
     // Procédures d'analyse (SOP, PDF joints), v36.
     'sops',
+    // Opérations de pigging des flowlines (runs, type de pig, analyse des dépôts), v39.
+    'pigging_runs',
   ];
 
   /// Tables qui ont reçu les colonnes de synchronisation par migration (v6) ;
@@ -175,6 +177,7 @@ class LocalDatabase {
           await _createGasBottlesTable(db);
           await _createSampleManifestTable(db);
           await _createSopsTable(db);
+          await _createPiggingTable(db);
           await createMachineTables(db);
           await _seed(db);
         },
@@ -384,6 +387,9 @@ class LocalDatabase {
             // Procédures d'analyse (SOP).
             await _createSopsTable(db);
           }
+          if (oldVersion < 39) {
+            await _createPiggingTable(db);
+          }
           if (oldVersion >= 12 && oldVersion < 38) {
             // Méthode d'analyse d'un paramètre (colonne « Méthode » du rapport).
             await db.execute("alter table plant_params add column method text not null default ''");
@@ -416,6 +422,7 @@ class LocalDatabase {
         // rend l'appel sans effet quand elle est là.
         onOpen: (db) async {
           await _createSopsTable(db);
+          await _createPiggingTable(db);
           // Une version intermédiaire de l'app utilisait déjà « 36 » sans la
           // colonne de conditionnement : on la rajoute si elle manque.
           final paramCols = await db.rawQuery('pragma table_info(plant_params)');
@@ -701,6 +708,29 @@ class LocalDatabase {
     ''');
   }
 
+  /// Opérations de pigging d'une flowline : un run par ligne (type de pig,
+  /// date, analyse des dépôts récupérés : sel / fer / sable en %, boue en kg).
+  static Future<void> _createPiggingTable(DatabaseExecutor db) async {
+    await db.execute('''
+      create table if not exists pigging_runs (
+        id text primary key,
+        flowline text not null default '',
+        run_label text not null default '',
+        pig_type text not null default '',
+        run_date text not null,
+        salt real,
+        iron real,
+        sand real,
+        sludge_kg real,
+        comment text,
+        operator_name text not null default '',
+        sort_order integer not null default 0,
+        updated_at integer not null default 0,
+        dirty integer not null default 0
+      )
+    ''');
+  }
+
   /// Procédures d'analyse (SOP) : PDF en base64 + titre + catégorie.
   static Future<void> _createSopsTable(DatabaseExecutor db) async {
     await db.execute('''
@@ -795,6 +825,9 @@ class LocalDatabase {
     }
     if (fromVersion < 37) {
       await _createSopsTable(db);
+    }
+    if (fromVersion < 39) {
+      await _createPiggingTable(db);
     }
     if (fromVersion < 20) {
       for (final type in _wellTestTypes) {

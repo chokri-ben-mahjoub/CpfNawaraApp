@@ -15,6 +15,8 @@ import '../../../core/models/well_round.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/responsive.dart';
 import '../../../core/export/export_format_sheet.dart';
+import '../../../core/lab/pigging_repository.dart';
+import '../../lab/pigging_report.dart';
 import '../rounds_report.dart';
 import '../../../core/theme/status_colors.dart';
 
@@ -129,6 +131,16 @@ class RoundsScreen extends ConsumerWidget {
           for (final w in wells) _WellRoundCard(well: w, day: day, canEnter: role.canManageOps),
           _SiteRoundCard(day: day, canEnter: role.canManageOps),
         ],
+        if (role.canManageOps)
+          Card(
+            child: ListTile(
+              leading: const Icon(Icons.cleaning_services_outlined),
+              title: Text(s('piggingTitle'), style: const TextStyle(fontWeight: FontWeight.w700)),
+              subtitle: Text(s('piggingHint'), maxLines: 2, overflow: TextOverflow.ellipsis),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => context.push('/pigging'),
+            ),
+          ),
       ],
     );
   }
@@ -370,6 +382,7 @@ Future<void> exportRounds(WidgetRef ref, BuildContext context) async {
   final state = ref.read(roundsControllerProvider);
   final wells = {for (final w in ref.read(wellsControllerProvider).wells) w.id: w.name};
   final all = state.allOn(day);
+  final pigging = await loadPiggingRuns(day: day);
 
   final choice = await chooseExport(context, locale);
   if (choice == null || !context.mounted) return;
@@ -380,7 +393,7 @@ Future<void> exportRounds(WidgetRef ref, BuildContext context) async {
     baseName: 'Well_Reading_${DateFormat('dd-MMM-yyyy', 'en').format(day)}',
     timestamp: false,
     pdfHeaderName: 'Well Operator Parameters Reading',
-    pdfBuilder: () => buildRoundsPdf(day: day, wells: wells, rounds: all, s: s),
+    pdfBuilder: () => buildRoundsPdf(day: day, wells: wells, rounds: all, s: s, pigging: pigging),
     tables: [
       ExportTable(
         name: 'Daily Operator Readings | ${DateFormat('dd-MMM-yyyy', 'en').format(day)}',
@@ -409,6 +422,7 @@ Future<void> exportRounds(WidgetRef ref, BuildContext context) async {
             if (r.isSite) [r.time, for (final f in siteRoundFields) f.isNumber ? r.number(f.key) : roundValueText(r, f, s)],
         ],
       ),
+      if (pigging.isNotEmpty) piggingExportTable(pigging),
     ],
   );
 }

@@ -64,6 +64,7 @@ extension UserRoleX on UserRole {
       'gas_bottles',
       'sample_manifest',
       'sops',
+      'pigging_runs',
     },
     UserRole.engineer => const {
       'analysis_records',
@@ -74,6 +75,7 @@ extension UserRoleX on UserRole {
       'gas_bottles',
       'sample_manifest',
       'sops',
+      'pigging_runs',
     },
     UserRole.operator => const {
       'analysis_records',
@@ -83,6 +85,7 @@ extension UserRoleX on UserRole {
       'gas_bottles',
       'sample_manifest',
       'sops',
+      'pigging_runs',
     },
     UserRole.analyst => const {'analysis_records', 'plant_analyses'},
     UserRole.reader => const <String>{},

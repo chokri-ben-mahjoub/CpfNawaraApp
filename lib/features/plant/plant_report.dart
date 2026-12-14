@@ -21,7 +21,9 @@ import '../../core/export/export_table.dart';
 import '../../core/export/pdf_style.dart';
 import '../../core/export/pdf_style_set.dart';
 import '../../core/lab/gas_bottle_repository.dart';
+import '../../core/lab/pigging_repository.dart';
 import '../../core/lab/sample_manifest_repository.dart';
+import '../lab/pigging_report.dart';
 import 'report_options.dart';
 
 const _navy = PdfColor.fromInt(0xFF0B1E2D);
@@ -81,6 +83,10 @@ Future<Uint8List> buildPlantDailyReport({
     gasBottlesReadingTime = '$d $gasBottlesReadingTime'.trim();
   }
   final sampleManifest = pdfCfg.showScopeOfWork ? (sampleExtras ? _previewManifest(day) : await loadSampleManifest(day)) : const <SampleManifestEntry>[];
+  // Opérations de pigging du jour : ajoutées au rapport comme les bouteilles de gaz.
+  final pigging = sampleExtras
+      ? const <PiggingRun>[]
+      : await loadPiggingRuns(day: day).catchError((Object _) => const <PiggingRun>[]);
   final reportTitle = pdfCfg.reportTitle.trim().isEmpty ? t(allCircuits ? 'plantReportTitle' : 'plantSampleReportTitle') : _safe(pdfCfg.reportTitle.trim());
   final roleText = pdfCfg.signatureRole.trim().isEmpty ? t('plantReportRole') : _safe(pdfCfg.signatureRole.trim());
   final doc = pw.Document(title: reportTitle, author: currentAppName);
@@ -777,6 +783,29 @@ Future<Uint8List> buildPlantDailyReport({
         ),
       );
     }
+    for (final e in groupPiggingByFlowline(pigging).entries) {
+      blocks.add(wl.title('${_safe(e.key)} Flowline Pigging Operation', ttSpec, size: 12, before: 18, after: 4));
+      blocks.add(
+        wl.table(
+          headers: ['Pigging Run', 'Pig Type', 'Date', 'Salt (W%)', 'Iron (W%)', 'Sand (W%)', 'Sludge Collected (kg)', 'Comment'],
+          weights: [1.4, 2, 1.6, 1.2, 1.2, 1.2, 1.8, 2.6],
+          fontSize: 8.5 * k,
+          rows: [
+            for (final r in e.value)
+              [
+                DocxCell.text(_safe(r.runLabel)),
+                DocxCell.text(_safe(r.pigType)),
+                DocxCell.text(r.date, align: DocxAlign.center),
+                DocxCell.text(piggingNumber(r.salt), align: DocxAlign.center),
+                DocxCell.text(piggingNumber(r.iron), align: DocxAlign.center),
+                DocxCell.text(piggingNumber(r.sand), align: DocxAlign.center),
+                DocxCell.text(piggingNumber(r.sludgeKg), align: DocxAlign.center),
+                DocxCell.text(_safe(r.comment)),
+              ],
+          ],
+        ),
+      );
+    }
     if (options.signatureBottom) {
       blocks.add(DocxPara.text('${t('plantReportDateLabel')}: $reportDay', bold: true, size: 11, spaceBefore: 22));
       if (operatorName.isNotEmpty) {
@@ -922,6 +951,7 @@ Future<Uint8List> buildPlantDailyReport({
             ],
           ),
         ],
+        ...piggingPdfSections(pigging),
         if (options.signatureBottom) ...[
           pw.SizedBox(height: 24),
           signatureBlock(),

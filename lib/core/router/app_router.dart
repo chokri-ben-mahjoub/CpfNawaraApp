@@ -32,6 +32,7 @@ import '../../features/owner/owner_screen.dart';
 import '../../features/plant/presentation/plant_schema_screens.dart';
 import '../../features/plant/presentation/plant_trend_screen.dart';
 import '../../features/settings/presentation/pdf_export_settings_screen.dart';
+import '../../features/lab/presentation/pigging_screen.dart';
 import '../../features/rounds/presentation/round_entry_screen.dart';
 import '../../features/settings/presentation/settings_screen.dart';
 import '../../features/setup/presentation/setup_screen.dart';
@@ -96,7 +97,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       if (loc == '/entry/batch' && !role.canEnterData) return '/home';
       if ((loc.startsWith('/plant/entry') || loc.startsWith('/plant/batch')) && !role.canEnterData) return '/home';
       if (loc.startsWith('/rounds/entry') && !role.canManageOps) return '/home';
-      if ((loc.startsWith('/gas-bottles') || loc.startsWith('/sample-manifest')) && !role.canManageOps) return '/home';
+      if ((loc.startsWith('/gas-bottles') || loc.startsWith('/sample-manifest') || loc.startsWith('/pigging')) && !role.canManageOps) return '/home';
       if (loc.startsWith('/plant/schema') && !role.canConfigure) return '/home';
       // Clients (codes d'activation) : propriétaire de PuitsTrack seulement.
       if (loc == '/owner' && !ref.read(syncControllerProvider.notifier).isOwner) return '/home';
@@ -170,6 +171,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/gas-bottles/batch', builder: (context, state) => const GasBottlesBatchScreen()),
       GoRoute(path: '/sop', builder: (context, state) => const SopScreen()),
       GoRoute(path: '/sample-manifest', builder: (context, state) => const SampleManifestScreen()),
+      GoRoute(path: '/pigging', builder: (context, state) => const PiggingScreen()),
       GoRoute(
         path: '/stock/:id',
         builder: (context, state) => StockItemDetailScreen(itemId: state.pathParameters['id']!),

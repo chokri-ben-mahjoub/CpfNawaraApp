@@ -230,6 +230,7 @@ const firebaseConfig = {
       'gas_bottles',
       'sample_manifest',
       'sops',
+      'pigging_runs',
     });
     expect(UserRole.reader.writableTables, isEmpty);
     expect(UserRole.analyst.canEnterData, isTrue);

@@ -1,0 +1,155 @@
+import 'dart:typed_data';
+
+import 'package:intl/intl.dart';
+import 'package:pdf/pdf.dart';
+import 'package:pdf/widgets.dart' as pw;
+
+import '../../core/export/export_table.dart';
+import '../../core/lab/pigging_repository.dart';
+
+const _slate = PdfColor.fromInt(0xFF44546A);
+const _blue = PdfColor.fromInt(0xFF5B9BD5);
+const _greyCell = PdfColor.fromInt(0xFFD9D9D9);
+const _border = PdfColor.fromInt(0xFF1F1F1F);
+
+/// Polices standard du PDF : on retire ce qu'elles ne savent pas dessiner.
+String _safe(String text) => String.fromCharCodes(text.runes.where((c) => c < 256));
+
+String _date(String key) {
+  final d = DateTime.tryParse(key);
+  return d == null ? key : DateFormat('dd-MMM-yy', 'en').format(d);
+}
+
+pw.Widget _cell(String text, {PdfColor? bg, PdfColor? fg, bool bold = false, double size = 8, double? height, pw.Alignment align = pw.Alignment.center}) {
+  return pw.Container(
+    height: height,
+    alignment: align,
+    padding: const pw.EdgeInsets.symmetric(horizontal: 3, vertical: 3),
+    decoration: pw.BoxDecoration(color: bg, border: pw.Border.all(color: _border, width: 0.5)),
+    child: pw.Text(
+      _safe(text),
+      textAlign: align == pw.Alignment.centerLeft ? pw.TextAlign.left : pw.TextAlign.center,
+      style: pw.TextStyle(fontSize: size, color: fg ?? PdfColors.black, fontWeight: bold ? pw.FontWeight.bold : pw.FontWeight.normal),
+    ),
+  );
+}
+
+/// Tableau d'une flowline, comme la feuille Excel : titre « <Flowline>
+/// Flowline Pigging Operation », puis Pigging Run / Pig Type / Date /
+/// Analysis Result (Salt, Iron, Sand en W%) / Sludge Collected (kg) ; les
+/// commentaires des runs suivent sous le tableau.
+pw.Widget piggingFlowlineTable(String flowline, List<PiggingRun> runs) {
+  const runFlex = 10, typeFlex = 16, dateFlex = 12, resFlex = 9, sludgeFlex = 14;
+  const headH = 15.0, rowH = 20.0;
+
+  pw.Widget head(String text, int flex) =>
+      pw.Expanded(flex: flex, child: _cell(text, bg: _slate, fg: PdfColors.white, bold: true, size: 7.5, height: headH * 2));
+  pw.Widget sub(String text) =>
+      pw.Expanded(child: _cell(text, bg: _slate, fg: PdfColors.white, bold: true, size: 7.5, height: headH));
+
+  final commented = runs.where((r) => r.comment.trim().isNotEmpty).toList();
+
+  return pw.Column(
+    crossAxisAlignment: pw.CrossAxisAlignment.stretch,
+    children: [
+      pw.Container(
+        color: _blue,
+        padding: const pw.EdgeInsets.symmetric(vertical: 5),
+        alignment: pw.Alignment.center,
+        child: pw.Text(
+          _safe('${flowline.isEmpty ? '-' : flowline} Flowline Pigging Operation'),
+          style: pw.TextStyle(fontSize: 11, fontWeight: pw.FontWeight.bold, color: PdfColors.white),
+        ),
+      ),
+      pw.Row(children: [
+        head('Pigging Run', runFlex),
+        head('Pig Type', typeFlex),
+        head('Date', dateFlex),
+        pw.Expanded(
+          flex: resFlex * 3,
+          child: pw.Column(children: [
+            _cell('Analysis Result', bg: _slate, fg: PdfColors.white, bold: true, size: 7.5, height: headH),
+            pw.Row(children: [sub('Salt (W%)'), sub('Iron (W%)'), sub('Sand (W%)')]),
+          ]),
+        ),
+        head('Sludge Collected (kg)', sludgeFlex),
+      ]),
+      for (final r in runs)
+        pw.Row(children: [
+          pw.Expanded(flex: runFlex, child: _cell(r.runLabel, bg: _greyCell, bold: true, height: rowH)),
+          pw.Expanded(flex: typeFlex, child: _cell(r.pigType, height: rowH)),
+          pw.Expanded(flex: dateFlex, child: _cell(_date(r.date), height: rowH)),
+          pw.Expanded(flex: resFlex, child: _cell(piggingNumber(r.salt), height: rowH)),
+          pw.Expanded(flex: resFlex, child: _cell(piggingNumber(r.iron), height: rowH)),
+          pw.Expanded(flex: resFlex, child: _cell(piggingNumber(r.sand), height: rowH)),
+          pw.Expanded(flex: sludgeFlex, child: _cell(piggingNumber(r.sludgeKg), height: rowH)),
+        ]),
+      for (final r in commented)
+        pw.Row(children: [
+          pw.Expanded(flex: runFlex, child: _cell(r.runLabel, bg: _greyCell, bold: true, size: 7.5, align: pw.Alignment.centerLeft)),
+          pw.Expanded(
+            flex: typeFlex + dateFlex + resFlex * 3 + sludgeFlex,
+            child: _cell(r.comment, size: 7.5, align: pw.Alignment.centerLeft),
+          ),
+        ]),
+    ],
+  );
+}
+
+/// Blocs « Pigging Operation » (un tableau par flowline) à insérer dans un
+/// rapport existant ; vide s'il n'y a aucun run.
+List<pw.Widget> piggingPdfSections(List<PiggingRun> runs) {
+  if (runs.isEmpty) return const [];
+  final groups = groupPiggingByFlowline(runs);
+  return [
+    for (final e in groups.entries) ...[
+      pw.SizedBox(height: 14),
+      piggingFlowlineTable(e.key, e.value),
+    ],
+  ];
+}
+
+/// PDF autonome des runs fournis (une flowline par tableau).
+Future<Uint8List> buildPiggingPdf({required List<PiggingRun> runs, String? subtitle}) async {
+  final doc = pw.Document(title: 'Flowline Pigging Operation');
+  doc.addPage(
+    pw.MultiPage(
+      pageFormat: PdfPageFormat.a4.landscape,
+      margin: const pw.EdgeInsets.all(24),
+      build: (_) => [
+        pw.Center(
+          child: pw.Text(
+            'Flowline Pigging Operation',
+            style: pw.TextStyle(fontSize: 16, fontWeight: pw.FontWeight.bold, color: _slate),
+          ),
+        ),
+        if (subtitle != null && subtitle.isNotEmpty)
+          pw.Center(child: pw.Text(_safe(subtitle), style: const pw.TextStyle(fontSize: 10, color: PdfColors.grey700))),
+        ...piggingPdfSections(runs),
+      ],
+    ),
+  );
+  return doc.save();
+}
+
+/// Tableau d'export (Excel / CSV / PDF générique) des runs de pigging.
+ExportTable piggingExportTable(List<PiggingRun> runs) => ExportTable(
+  name: 'Pigging Operation',
+  headers: const [
+    'Flowline',
+    'Pigging Run',
+    'Pig Type',
+    'Date',
+    'Salt (W%)',
+    'Iron (W%)',
+    'Sand (W%)',
+    'Sludge Collected (kg)',
+    'Comment',
+    'Operator',
+  ],
+  rows: [
+    for (final e in groupPiggingByFlowline(runs).entries)
+      for (final r in e.value)
+        [e.key, r.runLabel, r.pigType, DateOnly(r.day), r.salt, r.iron, r.sand, r.sludgeKg, r.comment, r.operatorName],
+  ],
+);

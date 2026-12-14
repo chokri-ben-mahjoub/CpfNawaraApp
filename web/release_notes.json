@@ -1,11 +1,13 @@
 {
-  "version": "0.39.18",
+  "version": "0.39.19",
   "notes": {
     "fr": [
+      "Nouveau : Pigging Operation — runs de pigging par flowline (type de pig, sel / fer / sable, boue collectée), repris dans les rapports Usine (CPF) et Relevé puits",
       "Usine : une analyse antidatée (2019, 2022…) s’affiche immédiatement après l’enregistrement, au lieu de rester sur le jour courant",
       "Usine : l’historique d’un point peut charger les analyses plus anciennes (au-delà des 60 plus récentes)"
     ],
     "en": [
+      "New: Pigging Operation — pigging runs per flowline (pig type, salt / iron / sand, sludge collected), added to the plant (CPF) and Well Reading reports",
       "Plant: a backdated analysis (2019, 2022…) is now shown immediately after saving instead of staying on the current day",
       "Plant: a point’s history can load older analyses (beyond the 60 most recent)"
     ]

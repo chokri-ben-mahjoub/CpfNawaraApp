@@ -2,7 +2,7 @@ name: puitstrack
 description: "CPF Laboratory NAWARA - suivi personnel des analyses de puits"
 publish_to: 'none'
 
-version: 0.39.18+147
+version: 0.39.19+148
 
 environment:
   sdk: ^3.13.3
