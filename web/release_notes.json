@@ -2,10 +2,10 @@
   "version": "0.39.31",
   "notes": {
     "fr": [
-      "Export Word : colonnes des grands tableaux corrigées (plus de mots ni de dates coupés), page A3 si besoin"
+      "Export Excel : en-têtes à la ligne, largeurs de colonnes adaptées et texte long des cellules à la ligne"
     ],
     "en": [
-      "Word export: wide tables columns fixed (no more split words or dates), A3 page when needed"
+      "Excel export: wrapped headers, adapted column widths and wrapped long cell text"
     ]
   }
 }

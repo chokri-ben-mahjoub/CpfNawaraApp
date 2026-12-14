@@ -9,7 +9,16 @@ class ExcelExporter {
   static List<int>? encode(List<ExportTable> tables) {
     final excel = Excel.createExcel();
     final defaultSheet = excel.getDefaultSheet()!;
-    final headerStyle = CellStyle(bold: true, backgroundColorHex: ExcelColor.grey100);
+    // En-têtes à la ligne (les longs libellés ne forcent plus des colonnes
+    // énormes) et centrés ; texte long des cellules à la ligne, en haut.
+    final headerStyle = CellStyle(
+      bold: true,
+      backgroundColorHex: ExcelColor.grey100,
+      textWrapping: TextWrapping.WrapText,
+      horizontalAlign: HorizontalAlign.Center,
+      verticalAlign: VerticalAlign.Center,
+    );
+    final longTextStyle = CellStyle(textWrapping: TextWrapping.WrapText, verticalAlign: VerticalAlign.Top);
     // "General" plutôt que le "0.00" par défaut de la librairie : garde toutes
     // les décimales utiles (ex: BSW 0,005) sans en inventer.
     final numberStyle = CellStyle(numberFormat: NumFormat.standard_0);
@@ -38,7 +47,9 @@ class ExcelExporter {
           sheet.updateCell(
             CellIndex.indexByColumnRow(columnIndex: c, rowIndex: r + 1),
             value,
-            cellStyle: value is DoubleCellValue ? numberStyle : null,
+            cellStyle: value is DoubleCellValue
+                ? numberStyle
+                : (value is TextCellValue && value.value.toString().length > _textCap ? longTextStyle : null),
           );
         }
       }
@@ -73,9 +84,17 @@ class ExcelExporter {
     return TextCellValue(cell.toString());
   }
 
+  /// Au-delà, le texte d'une cellule passe à la ligne.
+  static const _textCap = 40;
+
   /// Largeur approximative d'une colonne d'après son contenu le plus long.
   static double _columnWidth(ExportTable table, int column) {
-    var longest = table.headers[column].length;
+    // Un en-tête passe à la ligne : seul son mot le plus long compte.
+    var headWord = 0;
+    for (final w in table.headers[column].split(RegExp(r'\s+'))) {
+      if (w.length > headWord) headWord = w.length;
+    }
+    var longest = 0;
     for (final row in table.rows.take(200)) {
       if (column >= row.length) continue;
       final cell = row[column];
@@ -86,7 +105,9 @@ class ExcelExporter {
               : (cell?.toString().length ?? 0);
       if (length > longest) longest = length;
     }
-    return (longest + 2).clamp(8, 50).toDouble();
+    if (longest > _textCap) longest = _textCap;
+    final width = longest > headWord * 1.2 ? longest : headWord * 1.2;
+    return (width + 3).clamp(8, 45).toDouble();
   }
 
   static String _uniqueSheetName(String raw, Set<String> used) {
