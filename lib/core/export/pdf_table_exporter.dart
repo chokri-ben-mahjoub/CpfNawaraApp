@@ -56,7 +56,7 @@ class PdfTableExporter {
             ? 7.5 * k
             : 8.5 * k;
     final cellPadding = maxColumns > 8
-        ? const pw.EdgeInsets.symmetric(horizontal: 3, vertical: 4)
+        ? pw.EdgeInsets.symmetric(horizontal: maxColumns > 12 ? 2.5 : 3, vertical: 4)
         : const pw.EdgeInsets.symmetric(horizontal: 5, vertical: 5);
 
     final sections = <pw.Widget>[];
@@ -65,7 +65,30 @@ class PdfTableExporter {
         for (final chart in charts) ...[pw.SizedBox(height: 16), buildPdfChartSection(chart, look: look)],
     ];
     if (cfg.charts == PdfChartsPosition.before) sections.addAll(chartWidgets);
+    // Largeur utile de la page, pour répartir les colonnes (voir _columnWidths).
+    var pageFormat = switch (cfg.orientation) {
+      PdfOrientation.portrait => PdfPageFormat.a4,
+      PdfOrientation.landscape => PdfPageFormat.a4.landscape,
+      PdfOrientation.auto => maxColumns > 6 ? PdfPageFormat.a4.landscape : PdfPageFormat.a4,
+    };
+    final margin = look.margin(20, 24);
+    // Trop de colonnes pour tenir en A4 sans couper de mot avec une police
+    // lisible (analyses usine : une trentaine de colonnes) : page A3 paysage,
+    // l'impression A4 « ajuster à la page » donne la même chose en plus net à l'écran.
+    if (pageFormat.width > pageFormat.height &&
+        tables.any((t) => _columnWidths(t, 5.5, pageFormat.width - margin.left - margin.right, cellPadding.left) == null)) {
+      pageFormat = PdfPageFormat.a3.landscape;
+    }
+    final available = pageFormat.width - margin.left - margin.right;
     for (final table in tables) {
+      // Police réduite jusqu'à ce que chaque colonne tienne sans couper de mot.
+      var tableFont = fontSize;
+      Map<int, pw.TableColumnWidth>? widths;
+      while (true) {
+        widths = _columnWidths(table, tableFont, available, cellPadding.left);
+        if (widths != null || tableFont <= 4.5) break;
+        tableFont -= 0.25;
+      }
       sections.add(pw.SizedBox(height: cfg.style.table.spaceBeforeTable));
       sections.add(look.title(_safe(table.name), cfg.style.tableTitle, size: 12, color: _navy));
       sections.add(pw.SizedBox(height: cfg.style.table.spaceAfterTitle));
@@ -73,7 +96,8 @@ class PdfTableExporter {
         look.table(
           headers: table.headers.map(_safe).toList(),
           data: [for (final row in table.rows) row.map(_cell).toList()],
-          fontSize: fontSize,
+          columnWidths: widths,
+          fontSize: tableFont,
           cellPadding: cellPadding,
           highlight: {
             for (var r = 0; r < table.rows.length; r++)
@@ -86,13 +110,6 @@ class PdfTableExporter {
 
     if (cfg.charts == PdfChartsPosition.after) sections.addAll(chartWidgets);
 
-    // Paysage dès qu'un tableau a plus de 6 colonnes : largement plus de
-    // place que le portrait pour que chaque en-tête tienne sur sa ligne.
-    final pageFormat = switch (cfg.orientation) {
-      PdfOrientation.portrait => PdfPageFormat.a4,
-      PdfOrientation.landscape => PdfPageFormat.a4.landscape,
-      PdfOrientation.auto => maxColumns > 6 ? PdfPageFormat.a4.landscape : PdfPageFormat.a4,
-    };
     final dateText = '${(dataLanguage == 'en' ? 'Generated on' : 'Genere le')} $generated';
     final footerParts = [
       if (cfg.datePlacement == PdfDatePlacement.footer) dateText,
@@ -104,7 +121,7 @@ class PdfTableExporter {
       pw.MultiPage(
         pageTheme: pw.PageTheme(
           pageFormat: pageFormat,
-          margin: look.margin(20, 24),
+          margin: margin,
           buildBackground: look.background,
         ),
         header: (context) => pw.Column(
@@ -173,6 +190,65 @@ class PdfTableExporter {
     return doc.save();
   }
 
+  /// Largeurs en points : chaque colonne a au moins la place de son mot le
+  /// plus long (en-tête compris) et une colonne courte (date, heure, nombre)
+  /// reste sur une seule ligne ; le reste de la page va aux colonnes de texte
+  /// long (commentaire, aspect), qui passent à la ligne. Retourne null si les
+  /// minimums ne tiennent pas dans [available] à cette taille de police.
+  static Map<int, pw.TableColumnWidth>? _columnWidths(ExportTable table, double fontSize, double available, double padH) {
+    const textCap = 30;
+    final n = table.headers.length;
+    final minW = List<double>.filled(n, 0);
+    final wantW = List<double>.filled(n, 0);
+    final wraps = List<bool>.filled(n, false);
+    for (var c = 0; c < n; c++) {
+      var headWord = 0;
+      for (final w in _safe(table.headers[c]).split(RegExp(r'\s+'))) {
+        if (w.length > headWord) headWord = w.length;
+      }
+      var maxLen = 0;
+      var longestWord = 0;
+      for (final row in table.rows) {
+        if (c >= row.length) continue;
+        final text = _cell(row[c]);
+        if (text.length > maxLen) maxLen = text.length;
+        for (final w in text.split(RegExp(r'\s+'))) {
+          if (w.length > longestWord) longestWord = w.length;
+        }
+      }
+      wraps[c] = maxLen > textCap;
+      final cellMin = wraps[c] ? (longestWord > 18 ? 18 : longestWord) : maxLen;
+      final cellWant = maxLen > textCap ? textCap : maxLen;
+      final pad = 2 * padH + 2;
+      minW[c] = [headWord * 0.64 * fontSize, cellMin * 0.58 * fontSize, 3 * fontSize].reduce((a, b) => a > b ? a : b) + pad;
+      wantW[c] = [minW[c], cellWant * 0.58 * fontSize + pad].reduce((a, b) => a > b ? a : b);
+    }
+    final minTotal = minW.fold<double>(0, (a, b) => a + b);
+    if (minTotal > available) return null;
+    // Place restante : d'abord pour que les colonnes de texte atteignent leur
+    // largeur souhaitée, puis répartie sur les colonnes qui passent à la ligne.
+    var spare = available - minTotal;
+    final widths = List<double>.from(minW);
+    final grow = [for (var c = 0; c < n; c++) if (wantW[c] > minW[c]) c];
+    final needTotal = grow.fold<double>(0, (a, c) => a + (wantW[c] - minW[c]));
+    if (needTotal > 0) {
+      final f = spare >= needTotal ? 1.0 : spare / needTotal;
+      for (final c in grow) {
+        widths[c] += (wantW[c] - minW[c]) * f;
+      }
+      spare -= needTotal * f;
+    }
+    if (spare > 0) {
+      final targets = [for (var c = 0; c < n; c++) if (wraps[c]) c];
+      final list = targets.isEmpty ? [for (var c = 0; c < n; c++) c] : targets;
+      final base = list.fold<double>(0, (a, c) => a + widths[c]);
+      for (final c in list) {
+        widths[c] += spare * widths[c] / base;
+      }
+    }
+    return {for (var c = 0; c < n; c++) c: pw.FixedColumnWidth(widths[c])};
+  }
+
   static String _cell(Object? value) {
     if (value is AlertCell) return _cell(value.value);
     if (value == null) return '';
@@ -181,7 +257,9 @@ class PdfTableExporter {
     if (value is int) return value.toString();
     if (value is double) {
       if (value.isNaN || value.isInfinite) return '';
-      return value == value.roundToDouble() && value.abs() < 1e15 ? value.toInt().toString() : value.toString();
+      if (value == value.roundToDouble() && value.abs() < 1e15) return value.toInt().toString();
+      // 4 décimales au plus à l'écran : les longues traînes (264.7629719999...) restent dans l'Excel.
+      return double.parse(value.toStringAsFixed(4)).toString();
     }
     return _safe(value.toString());
   }

@@ -2,10 +2,10 @@
   "version": "0.39.29",
   "notes": {
     "fr": [
-      "Relevé puits : le relevé des bouteilles de gaz est maintenant affiché sur la dernière page du rapport (PDF et Word)"
+      "Export PDF : colonnes des grands tableaux (analyses usine) corrigées, plus de mots coupés lettre par lettre ; page A3 si besoin"
     ],
     "en": [
-      "Well Reading: the gas bottles survey is now shown on the last page of the report (PDF and Word)"
+      "PDF export: wide tables (plant analyses) columns fixed, no more words split letter by letter; A3 page when needed"
     ]
   }
 }
