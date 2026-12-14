@@ -695,10 +695,13 @@ Map<String, double> plantComputedValues(Map<String, double> v) {
 const hydrocarbonCalcKeys = ['water_flow', 'cond_density', 'hc_mass', 'hc_mass_t', 'hc_volume'];
 
 /// Ajoute le calcul des pertes d'hydrocarbures (débit, densité du condensat
-/// et résultats) à tout point qui mesure le TPH, même si sa liste de
-/// paramètres a été personnalisée avant l'ajout de ce calcul.
+/// et résultats) à un point qui mesure le TPH dont la liste personnalisée a
+/// été enregistrée avant l'ajout de ce calcul (aucune clé du calcul).
+/// Dès qu'une de ces clés est présente, la liste est respectée : retirer
+/// « masse » et « tonnes » pour ne garder que le volume n'est plus annulé.
 List<PlantParam> withHydrocarbonCalc(List<PlantParam> params) {
   if (!params.any((p) => p.key == 'tph')) return params;
+  if (params.any((p) => hydrocarbonCalcKeys.contains(p.key))) return params;
   final missing = [
     for (final key in hydrocarbonCalcKeys)
       if (!params.any((p) => p.key == key)) ?_paramIn(key, builtInPlantProfiles['water']),
