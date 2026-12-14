@@ -2,10 +2,10 @@
   "version": "0.39.30",
   "notes": {
     "fr": [
-      "Export PDF : colonnes des grands tableaux (analyses usine) corrigées, plus de mots coupés lettre par lettre ; page A3 si besoin"
+      "Export Word : colonnes des grands tableaux corrigées (plus de mots ni de dates coupés), page A3 si besoin"
     ],
     "en": [
-      "PDF export: wide tables (plant analyses) columns fixed, no more words split letter by letter; A3 page when needed"
+      "Word export: wide tables columns fixed (no more split words or dates), A3 page when needed"
     ]
   }
 }

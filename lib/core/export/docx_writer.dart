@@ -171,6 +171,9 @@ class DocxDocument {
   final String author;
   final bool landscape;
 
+  /// Page A3 au lieu d'A4 (tableaux très larges).
+  final bool a3;
+
   /// Marges de la page (pt).
   final double marginH;
   final double marginV;
@@ -197,6 +200,7 @@ class DocxDocument {
     this.title = '',
     this.author = '',
     this.landscape = false,
+    this.a3 = false,
     this.marginH = 28,
     this.marginV = 28,
     this.font = 'Arial',
@@ -212,8 +216,9 @@ class DocxDocument {
 
   static const _a4W = 595.28, _a4H = 841.89;
 
-  double get pageWidth => landscape ? _a4H : _a4W;
-  double get pageHeight => landscape ? _a4W : _a4H;
+  double get _s => a3 ? 1.41421356 : 1.0;
+  double get pageWidth => (landscape ? _a4H : _a4W) * _s;
+  double get pageHeight => (landscape ? _a4W : _a4H) * _s;
   double get contentWidth => pageWidth - 2 * marginH;
 
   Uint8List encode() => _DocxEncoder(this).build();

@@ -101,6 +101,7 @@ class DocxLook {
     required String title,
     required String headerName,
     required bool landscape,
+    bool a3 = false,
     String operatorName = '',
     double marginH = 24,
     double marginV = 20,
@@ -120,6 +121,7 @@ class DocxLook {
       title: title,
       author: currentAppName,
       landscape: landscape,
+      a3: a3,
       marginH: marginH * cfg.marginScale,
       marginV: marginV * cfg.marginScale,
       font: font,
@@ -153,26 +155,60 @@ class DocxLook {
 /// la longueur des cellules, bornés) : les colonnes courtes (dates, unités)
 /// restent étroites, les colonnes de texte (commentaires) restent larges
 /// sans écraser les autres — pas de mot coupé lettre par lettre.
-List<double> docxColumnWeights(List<String> headers, List<List<String>> rows) {
-  return [
-    for (var c = 0; c < headers.length; c++)
-      () {
-        var longestWord = 0;
-        for (final w in headers[c].split(RegExp(r'\s+'))) {
-          if (w.length > longestWord) longestWord = w.length;
-        }
-        var cellMax = 0;
-        var cellSum = 0;
-        for (final r in rows) {
-          final len = c < r.length ? r[c].length : 0;
-          if (len > cellMax) cellMax = len;
-          cellSum += len;
-        }
-        final avg = rows.isEmpty ? 0 : cellSum / rows.length;
-        final w = [longestWord + 2.0, (avg * 0.6 + cellMax * 0.4).clamp(4, 34).toDouble()].reduce((a, b) => a > b ? a : b);
-        return w.clamp(5, 34).toDouble();
-      }(),
-  ];
+List<double> docxColumnWeights(List<String> headers, List<List<String>> rows, {double? capacityChars}) {
+  final n = headers.length;
+  final minC = List<double>.filled(n, 0);
+  final wantC = List<double>.filled(n, 0);
+  final wraps = List<bool>.filled(n, false);
+  for (var c = 0; c < n; c++) {
+    var headWord = 0;
+    for (final w in headers[c].split(RegExp(r'\s+'))) {
+      if (w.length > headWord) headWord = w.length;
+    }
+    var cellMax = 0;
+    var cellSum = 0;
+    var cellWord = 0;
+    for (final r in rows) {
+      final text = c < r.length ? r[c] : '';
+      if (text.length > cellMax) cellMax = text.length;
+      cellSum += text.length;
+      for (final w in text.split(RegExp(r'\s+'))) {
+        if (w.length > cellWord) cellWord = w.length;
+      }
+    }
+    wraps[c] = cellMax > 30;
+    final cellMin = wraps[c] ? (cellWord > 18 ? 18 : cellWord) : cellMax;
+    final avg = rows.isEmpty ? 0 : cellSum / rows.length;
+    // Un en-tête gras est plus large qu'une valeur ; +1,5 pour le remplissage.
+    minC[c] = [headWord * 1.2, cellMin * 1.1, 3.0].reduce((a, b) => a > b ? a : b) + 2.5;
+    final want = wraps[c] ? 30.0 : [avg * 0.6 + cellMax * 0.4, cellMax.toDouble()].reduce((a, b) => a > b ? a : b);
+    wantC[c] = [minC[c], want + 1.5].reduce((a, b) => a > b ? a : b);
+  }
+  if (capacityChars == null) {
+    // Sans largeur connue : poids relatifs (tableaux de quelques colonnes).
+    return [for (var c = 0; c < n; c++) wantC[c].clamp(5, 36).toDouble()];
+  }
+  final minTotal = minC.fold<double>(0, (a, b) => a + b);
+  if (minTotal >= capacityChars) return minC;
+  var spare = capacityChars - minTotal;
+  final w = List<double>.from(minC);
+  final needTotal = [for (var c = 0; c < n; c++) wantC[c] - minC[c]].fold<double>(0, (a, b) => a + b);
+  if (needTotal > 0) {
+    final f = spare >= needTotal ? 1.0 : spare / needTotal;
+    for (var c = 0; c < n; c++) {
+      w[c] += (wantC[c] - minC[c]) * f;
+    }
+    spare -= needTotal * f;
+  }
+  if (spare > 0) {
+    final list = [for (var c = 0; c < n; c++) if (wraps[c]) c];
+    final targets = list.isEmpty ? [for (var c = 0; c < n; c++) c] : list;
+    final base = targets.fold<double>(0, (a, c) => a + w[c]);
+    for (final c in targets) {
+      w[c] += spare * w[c] / base;
+    }
+  }
+  return w;
 }
 
 /// Document Word générique (une section tableau par [ExportTable]) : même
@@ -198,7 +234,9 @@ class DocxTableExporter {
     final k = look.k;
     final name = headerName ?? currentAppName;
     final maxColumns = tables.isEmpty ? 0 : tables.map((t) => t.headers.length).reduce((a, b) => a > b ? a : b);
-    final fontSize = maxColumns > 12
+    final fontSize = maxColumns > 24
+        ? 5.5 * k
+        : maxColumns > 12
         ? 6.5 * k
         : maxColumns > 8
             ? 7.5 * k
@@ -208,16 +246,19 @@ class DocxTableExporter {
       PdfOrientation.landscape => true,
       PdfOrientation.auto => maxColumns > 6,
     };
+    final a3 = landscape && maxColumns > 16;
     final dateText = '${dataLanguage == 'en' ? 'Generated on' : 'Genere le'} ${cfg.stamp()}';
 
     final blocks = <DocxBlock>[...look.banners(headerName: name, title: title, dateText: dateText)];
     for (final table in tables) {
       blocks.add(look.title(table.name, cfg.style.tableTitle, size: 12, before: cfg.style.table.spaceBeforeTable, after: cfg.style.table.spaceAfterTitle));
       final texts = [for (final r in table.rows) r.map(cellText).toList()];
+      final pageW = (a3 ? 1190.55 : (landscape ? 841.89 : 595.28)) - 2 * 24 * cfg.marginScale;
+      final capacity = pageW / (0.6 * fontSize);
       blocks.add(
         look.table(
           headers: table.headers,
-          weights: docxColumnWeights(table.headers, texts),
+          weights: docxColumnWeights(table.headers, texts, capacityChars: capacity),
           fontSize: fontSize,
           rows: [
             for (var r = 0; r < table.rows.length; r++)
@@ -241,6 +282,7 @@ class DocxTableExporter {
       title: title,
       headerName: name,
       landscape: landscape,
+      a3: a3,
       operatorName: operatorName,
       logo: currentAppLogo,
     );
@@ -255,7 +297,9 @@ class DocxTableExporter {
     if (value is int) return value.toString();
     if (value is double) {
       if (value.isNaN || value.isInfinite) return '';
-      return value == value.roundToDouble() && value.abs() < 1e15 ? value.toInt().toString() : value.toString();
+      if (value == value.roundToDouble() && value.abs() < 1e15) return value.toInt().toString();
+      // 4 décimales au plus (comme le PDF) ; l'Excel garde toute la précision.
+      return double.parse(value.toStringAsFixed(4)).toString();
     }
     return value.toString();
   }
