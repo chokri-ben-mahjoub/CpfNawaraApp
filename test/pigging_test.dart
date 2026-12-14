@@ -1,6 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
+import 'package:puitstrack/core/export/docx_table_exporter.dart';
 import 'package:puitstrack/core/export/docx_writer.dart';
+import 'package:puitstrack/core/export/export_table.dart';
 import 'package:puitstrack/core/export/pdf_export_settings.dart';
 import 'package:puitstrack/core/lab/pigging_repository.dart';
 import 'package:puitstrack/core/models/well_round.dart';
@@ -62,6 +64,22 @@ void main() {
     final blocks = piggingDocxBlocks(r, PdfExportSettings());
     expect(blocks.whereType<DocxImage>().length, 1);
     expect(blocks.whereType<DocxTable>().length, 1);
+  });
+
+  test('Word du relevé puits : tableaux + pigging', () async {
+    final cfg = PdfExportSettings();
+    final withExtra = await DocxTableExporter.encode(
+      [const ExportTable(name: 'Readings', headers: ['Well'], rows: [['A']])],
+      title: 'Well Reading',
+      settings: cfg,
+      extraBlocks: (c) => piggingDocxBlocks(runs, c),
+    );
+    final without = await DocxTableExporter.encode(
+      [const ExportTable(name: 'Readings', headers: ['Well'], rows: [['A']])],
+      title: 'Well Reading',
+      settings: cfg,
+    );
+    expect(withExtra.length, greaterThan(without.length));
   });
 
   test('export tableau', () {

@@ -7,6 +7,7 @@ import '../../../core/auth/auth_providers.dart';
 import '../../../core/data/rounds_repository.dart';
 import '../../../core/data/wells_repository.dart';
 import '../../../core/export/export_service.dart';
+import '../../../core/export/docx_table_exporter.dart';
 import '../../../core/export/export_table.dart';
 import '../../../core/l10n/app_strings.dart';
 import '../../../core/models/user_role.dart';
@@ -384,6 +385,35 @@ Future<void> exportRounds(WidgetRef ref, BuildContext context) async {
   final all = state.allOn(day);
   final pigging = await loadPiggingRuns(day: day);
 
+  final baseTables = <ExportTable>[
+    ExportTable(
+      name: 'Daily Operator Readings | ${DateFormat('dd-MMM-yyyy', 'en').format(day)}',
+      headers: [
+        s('roundsColWell'),
+        s('roundsColTime'),
+        for (final f in wellRoundFields) f.unit.isEmpty ? s(f.labelKey) : '${s(f.labelKey)} (${f.unit})',
+        s('roundsColOperator'),
+      ],
+      rows: [
+        for (final r in all)
+          if (!r.isSite)
+            [
+              wells[r.wellId] ?? r.wellId,
+              r.time,
+              for (final f in wellRoundFields) f.isNumber ? r.number(f.key) : roundValueText(r, f, s),
+              r.operatorName,
+            ],
+      ],
+    ),
+    ExportTable(
+      name: s('roundsSite'),
+      headers: [s('roundsColTime'), for (final f in siteRoundFields) f.unit.isEmpty ? s(f.labelKey) : '${s(f.labelKey)} (${f.unit})'],
+      rows: [
+        for (final r in all)
+          if (r.isSite) [r.time, for (final f in siteRoundFields) f.isNumber ? r.number(f.key) : roundValueText(r, f, s)],
+      ],
+    ),
+  ];
   final choice = await chooseExport(context, locale);
   if (choice == null || !context.mounted) return;
   await exportWithChoice(
@@ -394,35 +424,13 @@ Future<void> exportRounds(WidgetRef ref, BuildContext context) async {
     timestamp: false,
     pdfHeaderName: 'Well Operator Parameters Reading',
     pdfBuilder: () => buildRoundsPdf(day: day, wells: wells, rounds: all, s: s, pigging: pigging),
-    tables: [
-      ExportTable(
-        name: 'Daily Operator Readings | ${DateFormat('dd-MMM-yyyy', 'en').format(day)}',
-        headers: [
-          s('roundsColWell'),
-          s('roundsColTime'),
-          for (final f in wellRoundFields) f.unit.isEmpty ? s(f.labelKey) : '${s(f.labelKey)} (${f.unit})',
-          s('roundsColOperator'),
-        ],
-        rows: [
-          for (final r in all)
-            if (!r.isSite)
-              [
-                wells[r.wellId] ?? r.wellId,
-                r.time,
-                for (final f in wellRoundFields) f.isNumber ? r.number(f.key) : roundValueText(r, f, s),
-                r.operatorName,
-              ],
-        ],
-      ),
-      ExportTable(
-        name: s('roundsSite'),
-        headers: [s('roundsColTime'), for (final f in siteRoundFields) f.unit.isEmpty ? s(f.labelKey) : '${s(f.labelKey)} (${f.unit})'],
-        rows: [
-          for (final r in all)
-            if (r.isSite) [r.time, for (final f in siteRoundFields) f.isNumber ? r.number(f.key) : roundValueText(r, f, s)],
-        ],
-      ),
-      if (pigging.isNotEmpty) piggingExportTable(pigging),
-    ],
+    // Word : mêmes tableaux, puis les runs de pigging avec commentaires et photos.
+    docxBuilder: () => DocxTableExporter.encode(
+      baseTables.where((x) => !x.isEmpty).toList(),
+      title: 'Well Operator Parameters Reading',
+      headerName: 'Well Operator Parameters Reading',
+      extraBlocks: (cfg) => piggingDocxBlocks(pigging, cfg),
+    ),
+    tables: [...baseTables, if (pigging.isNotEmpty) piggingExportTable(pigging)],
   );
 }

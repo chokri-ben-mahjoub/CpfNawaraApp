@@ -189,6 +189,9 @@ class DocxTableExporter {
     String operatorName = '',
     String? headerName,
     PdfExportSettings? settings,
+
+    /// Blocs ajoutés après les tableaux (ex : sections avec photos).
+    List<DocxBlock> Function(PdfExportSettings cfg)? extraBlocks,
   }) async {
     final cfg = settings ?? await PdfExportSettings.load();
     final look = DocxLook(cfg);
@@ -232,6 +235,7 @@ class DocxTableExporter {
         ),
       );
     }
+    if (extraBlocks != null) blocks.addAll(extraBlocks(cfg));
     final doc = look.document(
       blocks: blocks,
       title: title,
