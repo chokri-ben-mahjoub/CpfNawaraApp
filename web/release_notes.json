@@ -2,10 +2,10 @@
   "version": "0.39.26",
   "notes": {
     "fr": [
-      "Puits : les exports d’un puits (fiche et historique) reprennent ses runs de pigging, avec commentaires et photos dans le Word"
+      "Pigging : l’export se fait par mois (choix du mois avant l’export PDF, Word ou Excel)"
     ],
     "en": [
-      "Wells: a well's exports (detail and history) now include its pigging runs, with comments and photos in Word"
+      "Pigging: export by month (pick the month before the PDF, Word or Excel export)"
     ]
   }
 }

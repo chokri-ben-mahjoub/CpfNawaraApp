@@ -43,17 +43,43 @@ class PiggingScreen extends ConsumerWidget {
       });
 
     Future<void> export() async {
+      // Mois présents dans les runs affichés (le plus récent d'abord).
+      final months = (runs.map((r) => DateTime(r.day.year, r.day.month)).toSet().toList()..sort((a, b) => b.compareTo(a)));
+      DateTime? month;
+      var picked = months.length <= 1;
+      if (months.length == 1) month = months.first;
+      if (!picked) {
+        final res = await showDialog<Object>(
+          context: context,
+          builder: (ctx) => SimpleDialog(
+            title: Text(s('piggingExportMonthTitle')),
+            children: [
+              SimpleDialogOption(onPressed: () => Navigator.pop(ctx, 'all'), child: Text(s('piggingExportAllMonths'))),
+              for (final m in months)
+                SimpleDialogOption(onPressed: () => Navigator.pop(ctx, m), child: Text(DateFormat('MMMM yyyy', 'en').format(m))),
+            ],
+          ),
+        );
+        if (res == null || !context.mounted) return;
+        month = res is DateTime ? res : null;
+        picked = true;
+      }
+      final exported = month == null
+          ? runs
+          : runs.where((r) => r.day.year == month!.year && r.day.month == month.month).toList();
+      final monthLabel = month == null ? null : DateFormat('MMMM yyyy', 'en').format(month);
+      final subtitle = [if (filter != null) filter, if (monthLabel != null) monthLabel].join(' · ');
       final choice = await chooseExport(context, locale);
       if (choice == null || !context.mounted) return;
       await exportWithChoice(
         context: context,
         locale: locale,
         choice: choice,
-        baseName: 'Pigging_Operation',
+        baseName: month == null ? 'Pigging_Operation' : 'Pigging_Operation_${DateFormat('yyyy-MM').format(month)}',
         pdfHeaderName: 'Flowline Pigging Operation',
-        pdfBuilder: () => buildPiggingPdf(runs: runs, subtitle: filter),
-        docxBuilder: () => buildPiggingDocx(runs: runs, subtitle: filter),
-        tables: [piggingExportTable(runs)],
+        pdfBuilder: () => buildPiggingPdf(runs: exported, subtitle: subtitle),
+        docxBuilder: () => buildPiggingDocx(runs: exported, subtitle: subtitle),
+        tables: [piggingExportTable(exported)],
       );
     }
 
