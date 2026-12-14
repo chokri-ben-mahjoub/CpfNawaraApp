@@ -131,6 +131,7 @@ Future<Uint8List> buildRoundsPdf({
 
   final wellRounds = rounds.where((r) => !r.isSite).toList();
   final siteRounds = rounds.where((r) => r.isSite).toList();
+  final commented = rounds.where((r) => (r.comment ?? '').trim().isNotEmpty).toList();
   final operators = <String>{
     for (final r in rounds)
       if (r.operatorName.trim().isNotEmpty) r.operatorName.trim(),
@@ -176,6 +177,36 @@ Future<Uint8List> buildRoundsPdf({
                     height: 22,
                   ),
                 ),
+            ]),
+        ],
+        if (commented.isNotEmpty) ...[
+          pw.SizedBox(height: 14),
+          pw.Container(
+            width: double.infinity,
+            color: _slate,
+            padding: const pw.EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+            child: pw.Text('Comments', style: pw.TextStyle(fontSize: 8, color: PdfColors.white, fontWeight: pw.FontWeight.bold)),
+          ),
+          for (final r in commented)
+            pw.Row(children: [
+              pw.Expanded(
+                flex: 2,
+                child: _cell(
+                  r.isSite ? 'Site' : (wells[r.wellId] ?? r.wellId),
+                  bg: _greyCell,
+                  bold: true,
+                  size: 7.5,
+                  align: pw.Alignment.centerLeft,
+                ),
+              ),
+              pw.Expanded(
+                flex: 1,
+                child: _cell(DateFormat('HH:mm').format(r.recordedAt), size: 7.5),
+              ),
+              pw.Expanded(
+                flex: 12,
+                child: _cell(r.comment!.trim(), size: 7.5, align: pw.Alignment.centerLeft),
+              ),
             ]),
         ],
         if (operators.isNotEmpty) ...[
