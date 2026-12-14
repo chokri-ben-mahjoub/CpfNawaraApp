@@ -7,6 +7,9 @@ import '../plant/plant_repository.dart' show plantDateKey;
 /// Types de pig suggérés (texte libre, pas de liste fermée).
 const piggingPigTypeSuggestions = ['Foam pig', 'Bi-di brush pig', 'Bi-di seal pig'];
 
+/// Flowlines proposées d'office à la saisie (d'autres peuvent être tapées).
+const piggingFlowlineSuggestions = ['Ritma#1', 'Ahlem#1', 'Ahlem#2', 'Shalbia#1', 'Nawara#1', 'Nawara#2', 'Folla#1'];
+
 /// Un run de pigging d'une flowline (table `pigging_runs`), comme une ligne de
 /// la feuille « <Flowline> Flowline Pigging Operation » : run, type de pig,
 /// date, analyse des dépôts récupérés (sel / fer / sable en % massique) et
@@ -129,6 +132,16 @@ class PiggingController extends StateNotifier<List<PiggingRun>> {
 
   /// Flowlines déjà connues (pour les suggestions de saisie).
   List<String> get flowlines => ({for (final r in state) r.flowline}.where((f) => f.isNotEmpty).toList()..sort());
+
+  /// Flowlines à proposer dans le formulaire : celles de la liste d'office,
+  /// puis celles déjà saisies qui n'y figurent pas.
+  List<String> get flowlineChoices {
+    final out = [...piggingFlowlineSuggestions];
+    for (final f in flowlines) {
+      if (!out.any((o) => o.toLowerCase() == f.toLowerCase())) out.add(f);
+    }
+    return out;
+  }
 
   /// Libellé du prochain run d'une flowline : « Run-N ».
   String nextRunLabel(String flowline) {

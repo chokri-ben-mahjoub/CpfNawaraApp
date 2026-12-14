@@ -243,7 +243,7 @@ class _PiggingFormSheetState extends ConsumerState<_PiggingFormSheet> {
   Widget build(BuildContext context) {
     final locale = ref.watch(localeProvider);
     String s(String key) => tr(locale, key);
-    final flowlines = ref.read(piggingControllerProvider.notifier).flowlines;
+    final flowlines = ref.read(piggingControllerProvider.notifier).flowlineChoices;
     final today = DateTime.now();
 
     Widget numberField(TextEditingController c, String label) => TextFormField(
@@ -266,7 +266,7 @@ class _PiggingFormSheetState extends ConsumerState<_PiggingFormSheet> {
           const SizedBox(height: 16),
           TextFormField(
             controller: _flowline,
-            decoration: InputDecoration(labelText: s('piggingColFlowline'), hintText: 'Ritma-1'),
+            decoration: InputDecoration(labelText: s('piggingColFlowline'), hintText: 'Ritma#1'),
             validator: (v) => (v ?? '').trim().isEmpty ? s('piggingInvalidFlowline') : null,
             onChanged: (v) {
               if (_isNew) setState(() => _run.text = ref.read(piggingControllerProvider.notifier).nextRunLabel(v));
