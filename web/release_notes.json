@@ -1,11 +1,11 @@
 {
-  "version": "0.39.22",
+  "version": "0.39.23",
   "notes": {
     "fr": [
-      "Pigging Operation : flowlines proposées d’office (Ritma#1, Ahlem#1/2, Shalbia#1, Nawara#1/2, Folla#1)"
+      "Pigging Operation : les runs (tableau, commentaire, photo) figurent aussi dans les rapports Word, et l’écran Pigging s’exporte en Word"
     ],
     "en": [
-      "Pigging Operation: flowlines suggested by default (Ritma#1, Ahlem#1/2, Shalbia#1, Nawara#1/2, Folla#1)"
+      "Pigging Operation: runs (table, comment, photo) are now also in Word reports, and the Pigging screen can export to Word"
     ]
   }
 }
