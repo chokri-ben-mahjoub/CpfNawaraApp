@@ -1,11 +1,11 @@
 {
-  "version": "0.39.25",
+  "version": "0.39.26",
   "notes": {
     "fr": [
-      "Relevé puits : le rapport Word reprend les runs de pigging du jour, avec commentaires et photos"
+      "Puits : les exports d’un puits (fiche et historique) reprennent ses runs de pigging, avec commentaires et photos dans le Word"
     ],
     "en": [
-      "Well Reading: the Word report now includes the day's pigging runs, with comments and photos"
+      "Wells: a well's exports (detail and history) now include its pigging runs, with comments and photos in Word"
     ]
   }
 }
