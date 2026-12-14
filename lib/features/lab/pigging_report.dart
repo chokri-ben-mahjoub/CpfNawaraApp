@@ -44,8 +44,8 @@ pw.Widget _cell(String text, {PdfColor? bg, PdfColor? fg, bool bold = false, dou
 /// Analysis Result (Salt, Iron, Sand en W%) / Sludge Collected (kg) ; les
 /// commentaires des runs suivent sous le tableau.
 pw.Widget piggingFlowlineTable(String flowline, List<PiggingRun> runs) {
-  const runFlex = 10, typeFlex = 16, dateFlex = 12, resFlex = 9, sludgeFlex = 14;
-  const headH = 15.0, rowH = 20.0;
+  const runFlex = 9, typeFlex = 14, dateFlex = 11, resFlex = 8, sludgeFlex = 11, volFlex = 15;
+  const headH = 18.0, rowH = 20.0;
 
   pw.Widget head(String text, int flex) =>
       pw.Expanded(flex: flex, child: _cell(text, bg: _slate, fg: PdfColors.white, bold: true, size: 7.5, height: headH * 2));
@@ -85,6 +85,8 @@ pw.Widget piggingFlowlineTable(String flowline, List<PiggingRun> runs) {
           ]),
         ),
         head('Sludge Collected (kg)', sludgeFlex),
+        head('Est. Condensate collected in test separator (m³)', volFlex),
+        head('Est. Water collected in test separator (m³)', volFlex),
       ]),
       for (final r in runs)
         pw.Row(children: [
@@ -95,12 +97,14 @@ pw.Widget piggingFlowlineTable(String flowline, List<PiggingRun> runs) {
           pw.Expanded(flex: resFlex, child: _cell(piggingNumber(r.iron), height: rowH)),
           pw.Expanded(flex: resFlex, child: _cell(piggingNumber(r.sand), height: rowH)),
           pw.Expanded(flex: sludgeFlex, child: _cell(piggingNumber(r.sludgeKg), height: rowH)),
+          pw.Expanded(flex: volFlex, child: _cell(piggingNumber(r.condensateM3), height: rowH)),
+          pw.Expanded(flex: volFlex, child: _cell(piggingNumber(r.waterM3), height: rowH)),
         ]),
       for (final r in commented)
         pw.Row(children: [
           pw.Expanded(flex: runFlex, child: _cell(r.runLabel, bg: _greyCell, bold: true, size: 7.5, align: pw.Alignment.centerLeft)),
           pw.Expanded(
-            flex: typeFlex + dateFlex + resFlex * 3 + sludgeFlex,
+            flex: typeFlex + dateFlex + resFlex * 3 + sludgeFlex + volFlex * 2,
             child: _cell(r.comment, size: 7.5, align: pw.Alignment.centerLeft),
           ),
         ]),
@@ -171,13 +175,15 @@ ExportTable piggingExportTable(List<PiggingRun> runs) => ExportTable(
     'Iron (W%)',
     'Sand (W%)',
     'Sludge Collected (kg)',
+    'Est. Condensate collected in test separator during pigging operation (m³)',
+    'Est. Water collected in test separator during pigging operation (m³)',
     'Comment',
     'Operator',
   ],
   rows: [
     for (final e in groupPiggingByFlowline(runs).entries)
       for (final r in e.value)
-        [e.key, r.runLabel, r.pigType, DateOnly(r.day), r.salt, r.iron, r.sand, r.sludgeKg, r.comment, r.operatorName],
+        [e.key, r.runLabel, r.pigType, DateOnly(r.day), r.salt, r.iron, r.sand, r.sludgeKg, r.condensateM3, r.waterM3, r.comment, r.operatorName],
   ],
 );
 
@@ -191,8 +197,8 @@ List<DocxBlock> piggingDocxBlocks(List<PiggingRun> runs, PdfExportSettings cfg) 
     blocks.add(wl.title('${_safe(e.key)} Flowline Pigging Operation', cfg.style.tableTitle, size: 12, before: 18, after: 4));
     blocks.add(
       wl.table(
-        headers: ['Pigging Run', 'Pig Type', 'Date', 'Salt (W%)', 'Iron (W%)', 'Sand (W%)', 'Sludge Collected (kg)', 'Comment'],
-        weights: [1.4, 2, 1.6, 1.2, 1.2, 1.2, 1.8, 2.6],
+        headers: ['Pigging Run', 'Pig Type', 'Date', 'Salt (W%)', 'Iron (W%)', 'Sand (W%)', 'Sludge Collected (kg)', 'Est. Condensate collected in test separator (m³)', 'Est. Water collected in test separator (m³)', 'Comment'],
+        weights: [1.3, 1.8, 1.5, 1.1, 1.1, 1.1, 1.6, 2, 2, 2.2],
         fontSize: 8.5 * k,
         rows: [
           for (final r in e.value)
@@ -204,6 +210,8 @@ List<DocxBlock> piggingDocxBlocks(List<PiggingRun> runs, PdfExportSettings cfg) 
               DocxCell.text(piggingNumber(r.iron), align: DocxAlign.center),
               DocxCell.text(piggingNumber(r.sand), align: DocxAlign.center),
               DocxCell.text(piggingNumber(r.sludgeKg), align: DocxAlign.center),
+              DocxCell.text(piggingNumber(r.condensateM3), align: DocxAlign.center),
+              DocxCell.text(piggingNumber(r.waterM3), align: DocxAlign.center),
               DocxCell.text(_safe(r.comment)),
             ],
         ],

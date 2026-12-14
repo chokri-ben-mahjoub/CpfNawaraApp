@@ -30,6 +30,10 @@ class PiggingRun {
   final double? iron;
   final double? sand;
   final double? sludgeKg;
+
+  /// Condensat / eau estimés recueillis au séparateur de test pendant le pigging (m³).
+  final double? condensateM3;
+  final double? waterM3;
   final String comment;
 
   /// Photo jointe (JPEG en base64), facultative.
@@ -47,6 +51,8 @@ class PiggingRun {
     this.iron,
     this.sand,
     this.sludgeKg,
+    this.condensateM3,
+    this.waterM3,
     this.comment = '',
     this.photo,
     this.operatorName = '',
@@ -71,6 +77,8 @@ class PiggingRun {
     'iron': iron,
     'sand': sand,
     'sludge_kg': sludgeKg,
+    'condensate_m3': condensateM3,
+    'water_m3': waterM3,
     'comment': comment.isEmpty ? null : comment,
     'photo': photo,
     'operator_name': operatorName,
@@ -86,6 +94,8 @@ class PiggingRun {
     iron: (row['iron'] as num?)?.toDouble(),
     sand: (row['sand'] as num?)?.toDouble(),
     sludgeKg: (row['sludge_kg'] as num?)?.toDouble(),
+    condensateM3: (row['condensate_m3'] as num?)?.toDouble(),
+    waterM3: (row['water_m3'] as num?)?.toDouble(),
     comment: row['comment'] as String? ?? '',
     photo: row['photo'] as String?,
     operatorName: row['operator_name'] as String? ?? '',
@@ -159,6 +169,8 @@ class PiggingController extends StateNotifier<List<PiggingRun>> {
     double? iron,
     double? sand,
     double? sludgeKg,
+    double? condensateM3,
+    double? waterM3,
     String comment = '',
     String? photo,
     String operatorName = '',
@@ -174,6 +186,8 @@ class PiggingController extends StateNotifier<List<PiggingRun>> {
       iron: iron,
       sand: sand,
       sludgeKg: sludgeKg,
+      condensateM3: condensateM3,
+      waterM3: waterM3,
       comment: comment.trim(),
       photo: photo,
       operatorName: operatorName,

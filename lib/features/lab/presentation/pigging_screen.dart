@@ -118,13 +118,16 @@ class PiggingScreen extends ConsumerWidget {
                     AdminColumn('Iron (W%)', (r) => Text(piggingNumber(r.iron).ifEmpty('—')), numeric: true),
                     AdminColumn('Sand (W%)', (r) => Text(piggingNumber(r.sand).ifEmpty('—')), numeric: true),
                     AdminColumn('Sludge (kg)', (r) => Text(piggingNumber(r.sludgeKg).ifEmpty('—')), numeric: true),
+                    AdminColumn('Condensate (m³)', (r) => Text(piggingNumber(r.condensateM3).ifEmpty('—')), numeric: true),
+                    AdminColumn('Water (m³)', (r) => Text(piggingNumber(r.waterM3).ifEmpty('—')), numeric: true),
                   ],
                   card: (context, r) => AdminCard(
                     leading: const IconBadge(Icons.cleaning_services_outlined, color: accentColor),
                     title: '${r.flowline} · ${r.runLabel}${r.photo == null ? '' : ' 📷'}',
                     subtitle: '${r.pigType.isEmpty ? '—' : r.pigType} · ${_dateText(r)}\n'
                         'Salt ${piggingNumber(r.salt).ifEmpty('—')} · Iron ${piggingNumber(r.iron).ifEmpty('—')} · '
-                        'Sand ${piggingNumber(r.sand).ifEmpty('—')} · Sludge ${piggingNumber(r.sludgeKg).ifEmpty('—')} kg',
+                        'Sand ${piggingNumber(r.sand).ifEmpty('—')} · Sludge ${piggingNumber(r.sludgeKg).ifEmpty('—')} kg\n'
+                        'Condensate ${piggingNumber(r.condensateM3).ifEmpty('—')} m³ · Water ${piggingNumber(r.waterM3).ifEmpty('—')} m³',
                     onTap: () => edit(r),
                   ),
                 ),
@@ -155,6 +158,8 @@ class _PiggingFormSheetState extends ConsumerState<_PiggingFormSheet> {
   late final TextEditingController _iron;
   late final TextEditingController _sand;
   late final TextEditingController _sludge;
+  late final TextEditingController _condensate;
+  late final TextEditingController _water;
   late final TextEditingController _comment;
   late DateTime _day;
   String? _photo;
@@ -173,6 +178,8 @@ class _PiggingFormSheetState extends ConsumerState<_PiggingFormSheet> {
     _iron = TextEditingController(text: piggingNumber(e?.iron));
     _sand = TextEditingController(text: piggingNumber(e?.sand));
     _sludge = TextEditingController(text: piggingNumber(e?.sludgeKg));
+    _condensate = TextEditingController(text: piggingNumber(e?.condensateM3));
+    _water = TextEditingController(text: piggingNumber(e?.waterM3));
     _comment = TextEditingController(text: e?.comment ?? '');
     _photo = e?.photo;
     _day = e?.day ?? DateTime.now();
@@ -181,7 +188,7 @@ class _PiggingFormSheetState extends ConsumerState<_PiggingFormSheet> {
 
   @override
   void dispose() {
-    for (final c in [_flowline, _run, _pig, _salt, _iron, _sand, _sludge, _comment]) {
+    for (final c in [_flowline, _run, _pig, _salt, _iron, _sand, _sludge, _condensate, _water, _comment]) {
       c.dispose();
     }
     super.dispose();
@@ -209,6 +216,8 @@ class _PiggingFormSheetState extends ConsumerState<_PiggingFormSheet> {
       iron: _num(_iron),
       sand: _num(_sand),
       sludgeKg: _num(_sludge),
+      condensateM3: _num(_condensate),
+      waterM3: _num(_water),
       comment: _comment.text,
       photo: _photo,
       operatorName: widget.existing?.operatorName.isNotEmpty == true
@@ -338,6 +347,15 @@ class _PiggingFormSheetState extends ConsumerState<_PiggingFormSheet> {
               numberField(_iron, 'Iron (W%)'),
               numberField(_sand, 'Sand (W%)'),
               numberField(_sludge, 'Sludge Collected (kg)'),
+            ],
+          ),
+          const SizedBox(height: 12),
+          ResponsiveWrapGrid(
+            minItemWidth: 260,
+            spacing: 12,
+            children: [
+              numberField(_condensate, 'Estimated Condensate collected in test separator during pigging operation (m³)'),
+              numberField(_water, 'Estimated Water collected in test separator during pigging operation (m³)'),
             ],
           ),
           const SizedBox(height: 12),

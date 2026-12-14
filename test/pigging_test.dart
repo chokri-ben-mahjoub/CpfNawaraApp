@@ -8,7 +8,7 @@ import 'package:puitstrack/features/lab/pigging_report.dart';
 import 'package:puitstrack/features/rounds/rounds_report.dart';
 
 PiggingRun _run(String line, String label, String date, {double? salt, double? sludge, String comment = ''}) =>
-    PiggingRun(id: '$line$label', flowline: line, runLabel: label, pigType: 'Foam pig', date: date, salt: salt, iron: 0, sand: 70, sludgeKg: sludge, comment: comment);
+    PiggingRun(id: '$line$label', flowline: line, runLabel: label, pigType: 'Foam pig', date: date, salt: salt, iron: 0, sand: 70, sludgeKg: sludge, condensateM3: 1.5, waterM3: 0.2, comment: comment);
 
 extension on PiggingRun {
   PiggingRun copyWithoutPhoto() => PiggingRun(id: id, flowline: flowline, runLabel: runLabel, date: date);
@@ -67,6 +67,7 @@ void main() {
   test('export tableau', () {
     final t = piggingExportTable(runs);
     expect(t.rows.length, 3);
+    expect(t.headers.length, t.rows.first.length);
     expect(t.rows.first.first, 'Ahlem-1');
   });
 }

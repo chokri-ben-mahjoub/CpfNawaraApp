@@ -22,7 +22,7 @@ class LocalDatabase {
   static final LocalDatabase instance = LocalDatabase._();
 
   /// Version du schéma (voir `onUpgrade`), enregistrée dans les sauvegardes.
-  static const schemaVersion = 40;
+  static const schemaVersion = 41;
 
   /// Tables sauvegardées / restaurées / synchronisées.
   static const dataTables = [
@@ -434,6 +434,12 @@ class LocalDatabase {
           if (pigCols.isNotEmpty && !pigCols.any((c) => c['name'] == 'photo')) {
             await db.execute('alter table pigging_runs add column photo text');
           }
+          // Condensat et eau recueillis au séparateur de test pendant le pigging (v41).
+          for (final col in ['condensate_m3', 'water_m3']) {
+            if (pigCols.isNotEmpty && !pigCols.any((c) => c['name'] == col)) {
+              await db.execute('alter table pigging_runs add column $col real');
+            }
+          }
           final cols = await db.rawQuery('pragma table_info(stock_items)');
           if (cols.isNotEmpty && !cols.any((c) => c['name'] == 'packaging')) {
             await db.execute("alter table stock_items add column packaging text not null default ''");
@@ -727,6 +733,8 @@ class LocalDatabase {
         iron real,
         sand real,
         sludge_kg real,
+        condensate_m3 real,
+        water_m3 real,
         comment text,
         photo text,
         operator_name text not null default '',
