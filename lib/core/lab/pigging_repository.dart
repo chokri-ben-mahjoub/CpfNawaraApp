@@ -225,3 +225,16 @@ Future<List<PiggingRun>> loadPiggingRuns({DateTime? day}) async {
   );
   return rows.map(PiggingRun.fromRow).toList();
 }
+
+String _normLine(String s) => s.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), '');
+
+/// Runs de pigging rattachés à un puits : la flowline porte le nom ou le code
+/// du puits (« Ritma#1 », « Ritma-1 » et « RITMA 1 » sont la même).
+Future<List<PiggingRun>> loadPiggingRunsForWell({required String name, required String code}) async {
+  final keys = {_normLine(name), _normLine(code)}..remove('');
+  if (keys.isEmpty) return const [];
+  return [
+    for (final r in await loadPiggingRuns())
+      if (keys.contains(_normLine(r.flowline))) r,
+  ];
+}

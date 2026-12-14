@@ -58,6 +58,9 @@ Future<void> runExport({
   List<PdfReportChart> charts = const [],
   String? shareSubject,
   String? pdfHeaderName,
+
+  /// Word sur mesure à la place du tableau générique.
+  Future<Uint8List> Function()? docxBuilder,
 }) async {
   String s(String key) => tr(locale, key);
   final nonEmpty = tables.where((t) => !t.isEmpty).toList();
@@ -78,6 +81,7 @@ Future<void> runExport({
     charts: charts,
     shareSubject: shareSubject,
     pdfHeaderName: pdfHeaderName,
+    docxBuilder: docxBuilder,
   );
 }
 

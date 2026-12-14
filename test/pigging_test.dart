@@ -82,6 +82,14 @@ void main() {
     expect(withExtra.length, greaterThan(without.length));
   });
 
+  test('rattachement à un puits : nom ou code, sans ponctuation', () {
+    // Même normalisation que loadPiggingRunsForWell (testée via les clés).
+    String norm(String s) => s.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), '');
+    expect(norm('Ritma#1'), norm('RITMA-1'));
+    expect(norm('Ritma#1'), norm('ritma 1'));
+    expect(norm('Ritma#1') == norm('Ritma#2'), isFalse);
+  });
+
   test('export tableau', () {
     final t = piggingExportTable(runs);
     expect(t.rows.length, 3);

@@ -4,7 +4,11 @@ import 'package:intl/intl.dart';
 
 import '../../../core/auth/auth_providers.dart';
 import '../../../core/data/wells_repository.dart';
+import '../../../core/export/docx_table_exporter.dart';
 import '../../../core/export/export_service.dart';
+import '../../../core/export/export_table.dart';
+import '../../../core/lab/pigging_repository.dart';
+import '../../lab/pigging_report.dart';
 import '../../../core/export/pdf_chart.dart';
 import '../../../core/export/report_tables.dart';
 import '../../../core/l10n/app_strings.dart';
@@ -37,13 +41,21 @@ class _WellHistoryScreenState extends ConsumerState<WellHistoryScreen> {
     String s(String key) => tr(locale, key);
     final data = ref.read(wellsControllerProvider);
     final well = ref.read(wellsControllerProvider.notifier).wellById(widget.wellId);
+    final pigging = await loadPiggingRunsForWell(name: well.name, code: well.code);
+    if (!mounted) return;
+    final base = analysesTable(data, records, s);
     await runExport(
       context: context,
       locale: locale,
       baseName: well.code,
       shareSubject: '${well.name} (${well.code})',
-      tables: [analysesTable(data, records, s)],
+      tables: [base, if (pigging.isNotEmpty) piggingExportTable(pigging)],
       charts: _charts(data, records, s),
+      docxBuilder: () => DocxTableExporter.encode(
+        [if (!base.isEmpty) base],
+        title: prettyExportName(well.code),
+        extraBlocks: (cfg) => piggingDocxBlocks(pigging, cfg),
+      ),
     );
   }
 
