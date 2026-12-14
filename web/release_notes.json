@@ -2,10 +2,10 @@
   "version": "0.39.28",
   "notes": {
     "fr": [
-      "Rapport Usine : le relevé des bouteilles de gaz est maintenant affiché sur la dernière page"
+      "Relevé puits : le relevé des bouteilles de gaz est maintenant affiché sur la dernière page du rapport (PDF et Word)"
     ],
     "en": [
-      "Plant report: the gas bottles survey is now shown on the last page"
+      "Well Reading: the gas bottles survey is now shown on the last page of the report (PDF and Word)"
     ]
   }
 }

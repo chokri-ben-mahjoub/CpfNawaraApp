@@ -6,6 +6,7 @@ import 'package:pdf/widgets.dart' as pw;
 
 import '../../core/lab/pigging_repository.dart';
 import '../../core/models/well_round.dart';
+import '../lab/gas_bottles_report.dart';
 import '../lab/pigging_report.dart';
 
 const _slate = PdfColor.fromInt(0xFF44546A);
@@ -74,6 +75,9 @@ Future<Uint8List> buildRoundsPdf({
 
   /// Runs de pigging du jour, ajoutés en fin de rapport.
   List<PiggingRun> pigging = const [],
+
+  /// Bouteilles de gaz, reprises sur la dernière page.
+  GasBottlesSurvey? gasBottles,
 }) async {
   final doc = pw.Document(title: 'Well Operator Parameters Reading');
   final dateText = DateFormat('dd-MMM-yyyy', 'en').format(day);
@@ -215,6 +219,7 @@ Future<Uint8List> buildRoundsPdf({
             ]),
         ],
         ...piggingPdfSections(pigging),
+        ...gasBottlesPdfSections(gasBottles, s),
         if (operators.isNotEmpty) ...[
           pw.SizedBox(height: 14),
           pw.Text('Operator: ${operators.join(', ')}', style: pw.TextStyle(fontSize: 9, fontWeight: pw.FontWeight.bold)),
