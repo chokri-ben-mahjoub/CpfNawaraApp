@@ -4,10 +4,8 @@ import 'package:intl/intl.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
-import '../../core/lab/pigging_repository.dart';
 import '../../core/models/well_round.dart';
 import '../lab/gas_bottles_report.dart';
-import '../lab/pigging_report.dart';
 
 const _slate = PdfColor.fromInt(0xFF44546A);
 const _blue = PdfColor.fromInt(0xFF5B9BD5);
@@ -72,9 +70,6 @@ Future<Uint8List> buildRoundsPdf({
   required Map<String, String> wells,
   required List<WellRound> rounds,
   required String Function(String) s,
-
-  /// Runs de pigging du jour, ajoutés en fin de rapport.
-  List<PiggingRun> pigging = const [],
 
   /// Bouteilles de gaz, reprises sur la dernière page.
   GasBottlesSurvey? gasBottles,
@@ -218,7 +213,6 @@ Future<Uint8List> buildRoundsPdf({
               ),
             ]),
         ],
-        ...piggingPdfSections(pigging),
         ...gasBottlesPdfSections(gasBottles, s),
         if (operators.isNotEmpty) ...[
           pw.SizedBox(height: 14),

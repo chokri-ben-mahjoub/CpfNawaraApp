@@ -29,13 +29,18 @@ List<(IconData, String, String)> homeShortcuts(UserRole role) => [
       if (role.canManageOps) (Icons.inventory_2_outlined, 'stockTitle', '/stock'),
       if (role.canManageOps) (Icons.propane_tank_outlined, 'gasBottlesTitle', '/gas-bottles'),
       if (role.canManageOps) (Icons.biotech_outlined, 'sampleManifestTitle', '/sample-manifest'),
-      if (role.canManageOps) (Icons.cleaning_services_outlined, 'piggingTitle', '/pigging'),
       (Icons.precision_manufacturing_outlined, 'machineTestTitle', '/machine-test'),
       (Icons.menu_book_outlined, 'sopTitle', '/sop'),
       if (role.canConfigure) (Icons.history_rounded, 'adminAudit', '/admin/audit'),
       if (role.canConfigure) (Icons.admin_panel_settings_outlined, 'adminTitle', '/admin'),
       (Icons.settings_outlined, 'settingsTitle', '/settings'),
     ];
+
+/// Position (dans la liste affichée) de l'entrée Pigging : juste sous CPF.
+const piggingNavPosition = 4;
+
+/// Convertit un index d'onglet en index affiché (Pigging inséré sous CPF).
+int navDisplayIndex(int tab, bool withPigging) => withPigging && tab >= piggingNavPosition ? tab + 1 : tab;
 
 /// Panneau latéral (Drawer) du téléphone : profil, onglets, raccourcis.
 class AppDrawer extends ConsumerWidget {
@@ -51,6 +56,7 @@ class AppDrawer extends ConsumerWidget {
     final role = ref.watch(currentRoleProvider);
     final sync = ref.watch(syncControllerProvider);
     String s(String key) => tr(locale, key);
+    final withPigging = role.canManageOps;
 
     void go(String route) {
       Navigator.of(context).pop();
@@ -58,16 +64,23 @@ class AppDrawer extends ConsumerWidget {
     }
 
     return NavigationDrawer(
-      selectedIndex: index,
+      selectedIndex: navDisplayIndex(index, withPigging),
       onDestinationSelected: (i) {
         Navigator.of(context).pop();
-        onSelect(i);
+        if (withPigging && i == piggingNavPosition) {
+          context.push('/pigging');
+          return;
+        }
+        onSelect(withPigging && i > piggingNavPosition ? i - 1 : i);
       },
       children: [
         const _DrawerHeader(),
         _SectionLabel(s('drawerNavigation')),
-        for (final (icon, selectedIcon, key) in homeDestinations)
+        for (final (n, (icon, selectedIcon, key)) in homeDestinations.indexed) ...[
+          if (withPigging && n == piggingNavPosition)
+            NavigationDrawerDestination(icon: const Icon(Icons.cleaning_services_outlined), label: Text(s('piggingTitle'), maxLines: 2, overflow: TextOverflow.ellipsis)),
           NavigationDrawerDestination(icon: Icon(icon), selectedIcon: Icon(selectedIcon), label: Text(s(key), maxLines: 2, overflow: TextOverflow.ellipsis)),
+        ],
         const Padding(padding: EdgeInsets.fromLTRB(28, 12, 28, 4), child: Divider()),
         _SectionLabel(s('drawerTools')),
         for (final (icon, key, route) in homeShortcuts(role))

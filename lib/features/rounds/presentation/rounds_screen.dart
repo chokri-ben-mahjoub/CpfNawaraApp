@@ -7,7 +7,6 @@ import '../../../core/auth/auth_providers.dart';
 import '../../../core/data/rounds_repository.dart';
 import '../../../core/data/wells_repository.dart';
 import '../../../core/export/export_service.dart';
-import '../../../core/export/docx_table_exporter.dart';
 import '../../../core/export/export_table.dart';
 import '../../../core/l10n/app_strings.dart';
 import '../../../core/models/user_role.dart';
@@ -16,8 +15,6 @@ import '../../../core/models/well_round.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/responsive.dart';
 import '../../../core/export/export_format_sheet.dart';
-import '../../../core/lab/pigging_repository.dart';
-import '../../lab/pigging_report.dart';
 import '../rounds_report.dart';
 import '../../../core/theme/status_colors.dart';
 
@@ -383,7 +380,6 @@ Future<void> exportRounds(WidgetRef ref, BuildContext context) async {
   final state = ref.read(roundsControllerProvider);
   final wells = {for (final w in ref.read(wellsControllerProvider).wells) w.id: w.name};
   final all = state.allOn(day);
-  final pigging = await loadPiggingRuns(day: day);
 
   final baseTables = <ExportTable>[
     ExportTable(
@@ -423,14 +419,7 @@ Future<void> exportRounds(WidgetRef ref, BuildContext context) async {
     baseName: 'Well_Reading_${DateFormat('dd-MMM-yyyy', 'en').format(day)}',
     timestamp: false,
     pdfHeaderName: 'Well Operator Parameters Reading',
-    pdfBuilder: () => buildRoundsPdf(day: day, wells: wells, rounds: all, s: s, pigging: pigging),
-    // Word : mêmes tableaux, puis les runs de pigging avec commentaires et photos.
-    docxBuilder: () => DocxTableExporter.encode(
-      baseTables.where((x) => !x.isEmpty).toList(),
-      title: 'Well Operator Parameters Reading',
-      headerName: 'Well Operator Parameters Reading',
-      extraBlocks: (cfg) => piggingDocxBlocks(pigging, cfg),
-    ),
-    tables: [...baseTables, if (pigging.isNotEmpty) piggingExportTable(pigging)],
+    pdfBuilder: () => buildRoundsPdf(day: day, wells: wells, rounds: all, s: s),
+    tables: baseTables,
   );
 }

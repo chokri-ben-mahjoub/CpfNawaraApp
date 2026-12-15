@@ -163,8 +163,14 @@ class _SideRail extends ConsumerWidget {
       extended: extended,
       minExtendedWidth: 232,
       backgroundColor: scheme.surfaceContainerLow,
-      selectedIndex: index,
-      onDestinationSelected: onSelect,
+      selectedIndex: navDisplayIndex(index, role.canManageOps),
+      onDestinationSelected: (i) {
+        if (role.canManageOps && i == piggingNavPosition) {
+          context.push('/pigging');
+          return;
+        }
+        onSelect(role.canManageOps && i > piggingNavPosition ? i - 1 : i);
+      },
       labelType: extended ? NavigationRailLabelType.none : NavigationRailLabelType.all,
       trailingAtBottom: true,
       // Seuls les Réglages restent en raccourci direct : le reste (QR, Usine,
@@ -255,8 +261,11 @@ class _SideRail extends ConsumerWidget {
         ),
       ),
       destinations: [
-        for (final (icon, selectedIcon, key) in homeDestinations)
+        for (final (n, (icon, selectedIcon, key)) in homeDestinations.indexed) ...[
+          if (role.canManageOps && n == piggingNavPosition)
+            NavigationRailDestination(icon: const Icon(Icons.cleaning_services_outlined), label: Text(s('piggingTitle'))),
           NavigationRailDestination(icon: Icon(icon), selectedIcon: Icon(selectedIcon), label: Text(s(key))),
+        ],
       ],
     );
   }
