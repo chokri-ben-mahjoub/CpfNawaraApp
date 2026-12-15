@@ -17,7 +17,6 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/responsive.dart';
 import '../../../core/export/export_format_sheet.dart';
 import '../../../core/lab/pigging_repository.dart';
-import '../../lab/gas_bottles_report.dart';
 import '../../lab/pigging_report.dart';
 import '../rounds_report.dart';
 import '../../../core/theme/status_colors.dart';
@@ -385,7 +384,6 @@ Future<void> exportRounds(WidgetRef ref, BuildContext context) async {
   final wells = {for (final w in ref.read(wellsControllerProvider).wells) w.id: w.name};
   final all = state.allOn(day);
   final pigging = await loadPiggingRuns(day: day);
-  final gasBottles = await loadGasBottlesSurvey();
 
   final baseTables = <ExportTable>[
     ExportTable(
@@ -425,13 +423,13 @@ Future<void> exportRounds(WidgetRef ref, BuildContext context) async {
     baseName: 'Well_Reading_${DateFormat('dd-MMM-yyyy', 'en').format(day)}',
     timestamp: false,
     pdfHeaderName: 'Well Operator Parameters Reading',
-    pdfBuilder: () => buildRoundsPdf(day: day, wells: wells, rounds: all, s: s, pigging: pigging, gasBottles: gasBottles),
+    pdfBuilder: () => buildRoundsPdf(day: day, wells: wells, rounds: all, s: s, pigging: pigging),
     // Word : mêmes tableaux, puis les runs de pigging avec commentaires et photos.
     docxBuilder: () => DocxTableExporter.encode(
       baseTables.where((x) => !x.isEmpty).toList(),
       title: 'Well Operator Parameters Reading',
       headerName: 'Well Operator Parameters Reading',
-      extraBlocks: (cfg) => [...piggingDocxBlocks(pigging, cfg), ...gasBottlesDocxBlocks(gasBottles, cfg, s)],
+      extraBlocks: (cfg) => piggingDocxBlocks(pigging, cfg),
     ),
     tables: [...baseTables, if (pigging.isNotEmpty) piggingExportTable(pigging)],
   );
