@@ -524,8 +524,8 @@ final _strings = <String, Map<String, String>>{
   'piggingExportAllMonths': {'fr': 'Tous les mois', 'en': 'All months'},
   'piggingEmpty': {'fr': 'Aucun run de pigging enregistré.', 'en': 'No pigging run recorded yet.'},
   'piggingHint': {
-    'fr': "Runs de pigging par flowline (type de pig, analyse des dépôts, boue collectée). Repris en fin des rapports Usine (CPF) et Relevé puits pour le jour du run.",
-    'en': "Pigging runs per flowline (pig type, deposit analysis, sludge collected). Added at the end of the plant (CPF) and Well Reading reports for the run's day.",
+    'fr': "Runs de pigging par flowline (type de pig, analyse des dépôts, boue collectée). Repris en fin du rapport usine complet (tous les circuits), pour le jour du run.",
+    'en': "Pigging runs per flowline (pig type, deposit analysis, sludge collected). Added at the end of the full plant report (all circuits) for the run's day.",
   },
   'piggingAllFlowlines': {'fr': 'Toutes', 'en': 'All'},
   'piggingColFlowline': {'fr': 'Flowline', 'en': 'Flowline'},

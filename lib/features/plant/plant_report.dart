@@ -31,6 +31,20 @@ const _ok = PdfColor.fromInt(0xFF2E7D32);
 const _out = PdfColor.fromInt(0xFFC62828);
 const _grey = PdfColor.fromInt(0xFF757575);
 
+/// Les opérations de pigging ne figurent que dans le rapport final (tous les
+/// circuits) : ni dans l'export d'un seul circuit (Gaz, Eau produite...), ni
+/// dans celui d'une analyse de point, ni dans l'aperçu des réglages.
+bool includePiggingInReport({
+  required bool allCircuits,
+  required bool sampleExtras,
+  String? onlyPointId,
+  Set<String>? analysisIds,
+}) =>
+    allCircuits &&
+    !sampleExtras &&
+    onlyPointId == null &&
+    (analysisIds == null || analysisIds.isEmpty);
+
 /// Rapport journalier PDF de l'usine pour un ou plusieurs circuits : par
 /// point, les valeurs du jour avec unité, seuil et état (conforme / hors
 /// seuil), et la liste des points non analysés.
@@ -83,10 +97,15 @@ Future<Uint8List> buildPlantDailyReport({
     gasBottlesReadingTime = '$d $gasBottlesReadingTime'.trim();
   }
   final sampleManifest = pdfCfg.showScopeOfWork ? (sampleExtras ? _previewManifest(day) : await loadSampleManifest(day)) : const <SampleManifestEntry>[];
-  // Opérations de pigging du jour : ajoutées au rapport comme les bouteilles de gaz.
-  final pigging = sampleExtras
-      ? const <PiggingRun>[]
-      : await loadPiggingRuns(day: day).catchError((Object _) => const <PiggingRun>[]);
+  // Opérations de pigging : uniquement dans le rapport final (tous circuits).
+  final pigging = includePiggingInReport(
+    allCircuits: allCircuits,
+    sampleExtras: sampleExtras,
+    onlyPointId: onlyPointId,
+    analysisIds: analysisIds,
+  )
+      ? await loadPiggingRuns(day: day).catchError((Object _) => const <PiggingRun>[])
+      : const <PiggingRun>[];
   final reportTitle = pdfCfg.reportTitle.trim().isEmpty ? t(allCircuits ? 'plantReportTitle' : 'plantSampleReportTitle') : _safe(pdfCfg.reportTitle.trim());
   final roleText = pdfCfg.signatureRole.trim().isEmpty ? t('plantReportRole') : _safe(pdfCfg.signatureRole.trim());
   final doc = pw.Document(title: reportTitle, author: currentAppName);

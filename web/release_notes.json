@@ -3,11 +3,11 @@
   "notes": {
     "fr": [
       "Rapports Relevé puits et Pigging : en-têtes de colonnes complets (plus de texte coupé) et valeurs arrondies",
-      "Rapport usine : les opérations de pigging du jour sont de nouveau incluses (PDF et Word)"
+      "Rapport usine complet (tous circuits) : opérations de pigging du jour en fin de rapport (PDF et Word), absentes des exports Gaz, Eau produite et analyses de point"
     ],
     "en": [
       "Well Reading and Pigging reports: complete column headers (no more cut text) and rounded values",
-      "Plant report: the day's pigging operations are included again (PDF and Word)"
+      "Full plant report (all circuits): the day's pigging operations at the end (PDF and Word), excluded from Gas, Produced water and point-analysis exports"
     ]
   }
 }
