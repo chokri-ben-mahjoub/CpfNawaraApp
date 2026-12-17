@@ -1,11 +1,13 @@
 {
-  "version": "0.39.34",
+  "version": "0.39.36",
   "notes": {
     "fr": [
-      "Rapports Relevé puits et Pigging : en-têtes de colonnes complets (plus de texte coupé) et valeurs arrondies"
+      "Rapports Relevé puits et Pigging : en-têtes de colonnes complets (plus de texte coupé) et valeurs arrondies",
+      "Rapport usine : les opérations de pigging du jour sont de nouveau incluses (PDF et Word)"
     ],
     "en": [
-      "Well Reading and Pigging reports: complete column headers (no more cut text) and rounded values"
+      "Well Reading and Pigging reports: complete column headers (no more cut text) and rounded values",
+      "Plant report: the day's pigging operations are included again (PDF and Word)"
     ]
   }
 }
