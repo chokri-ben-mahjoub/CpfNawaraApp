@@ -387,7 +387,10 @@ class PlantScreen extends ConsumerWidget {
     final locale = ref.read(localeProvider);
     final allCircuits = ref.read(plantControllerProvider).circuits;
     String s(String key) => tr(locale, key);
-    final circuits = await showModalBottomSheet<List<PlantCircuit>>(
+    // `all` vient du choix explicite de l'utilisateur, pas du nombre de
+    // circuits : même s'il ne reste qu'un circuit, « Produced water » ne doit
+    // pas être traité comme le rapport complet (pigging inclus).
+    final choice = await showModalBottomSheet<({List<PlantCircuit> circuits, bool all})>(
       context: context,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
@@ -411,20 +414,21 @@ class PlantScreen extends ConsumerWidget {
                 s('plantReportAllCircuits'),
                 style: const TextStyle(fontWeight: FontWeight.w700),
               ),
-              onTap: () => Navigator.of(sheetContext).pop(allCircuits),
+              onTap: () => Navigator.of(sheetContext).pop((circuits: allCircuits, all: true)),
             ),
             for (final c in allCircuits)
               ListTile(
                 leading: Icon(c.icon, color: c.color),
                 title: Text(s(c.labelKey)),
-                onTap: () => Navigator.of(sheetContext).pop([c]),
+                onTap: () => Navigator.of(sheetContext).pop((circuits: [c], all: false)),
               ),
             const SizedBox(height: 8),
           ],
         ),
       ),
     );
-    if (circuits == null || !context.mounted) return;
+    if (choice == null || !context.mounted) return;
+    final circuits = choice.circuits;
     final day = ref.read(plantDayProvider);
     final plantController = ref.read(plantControllerProvider.notifier);
     // Format d'abord : Excel / CSV exportent les mêmes données en tableaux ;
@@ -437,7 +441,7 @@ class PlantScreen extends ConsumerWidget {
         context: context,
         locale: locale,
         choice: fmt,
-        baseName: 'rapport_usine_${circuits.length == 1 ? s(circuits.first.labelKey) : s('plantReportAllShort')}_${plantDateKey(day)}',
+        baseName: 'rapport_usine_${choice.all ? s('plantReportAllShort') : s(circuits.first.labelKey)}_${plantDateKey(day)}',
         tables: plantReportTables(controller: plantController, day: day, circuits: circuits, s: s),
       );
       return;
@@ -451,7 +455,7 @@ class PlantScreen extends ConsumerWidget {
     // faut les lister ("Non analysé") ou les laisser de côté (par défaut).
     var includeMissing = false;
     if (missingCount > 0) {
-      final choice = await showDialog<bool>(
+      final includeChoice = await showDialog<bool>(
         context: context,
         builder: (dialogContext) => AlertDialog(
           title: Text(s('plantReportMissingTitle')),
@@ -470,10 +474,10 @@ class PlantScreen extends ConsumerWidget {
           ],
         ),
       );
-      if (choice == null || !context.mounted) return;
-      includeMissing = choice;
+      if (includeChoice == null || !context.mounted) return;
+      includeMissing = includeChoice;
     }
-    final allCircuitsReport = circuits.length == ref.read(plantControllerProvider).circuits.length;
+    final allCircuitsReport = choice.all;
     final options = await askPlantReportOptions(
       context,
       s,
@@ -530,15 +534,15 @@ class PlantScreen extends ConsumerWidget {
         operatorName: ref.read(profileProvider)?.fullName ?? '',
         reportNumber: reportNumber,
         includeMissing: includeMissing,
-        allCircuits: circuits.length == ref.read(plantControllerProvider).circuits.length,
+        allCircuits: allCircuitsReport,
         options: options,
         word: asWord,
       ),
     );
     if (!context.mounted) return;
-    final scope = circuits.length == 1
-        ? s(circuits.first.labelKey)
-        : s('plantReportAllShort');
+    final scope = allCircuitsReport
+        ? s('plantReportAllShort')
+        : s(circuits.first.labelKey);
     final dayText = DateFormat('dd/MM/yyyy').format(day);
     await showReportSendSheet(
       context: context,
@@ -548,7 +552,7 @@ class PlantScreen extends ConsumerWidget {
         '_',
       ),
       bytes: bytes,
-      subject: '${await plantReportTitleOf(s, allCircuits: circuits.length == ref.read(plantControllerProvider).circuits.length)} N° $reportNumber — $dayText',
+      subject: '${await plantReportTitleOf(s, allCircuits: allCircuitsReport)} N° $reportNumber — $dayText',
       body: fill(s('reportMailBody'), {
         'n': reportNumber,
         'date': dayText,
