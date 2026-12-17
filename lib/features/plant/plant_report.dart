@@ -21,7 +21,9 @@ import '../../core/export/export_table.dart';
 import '../../core/export/pdf_style.dart';
 import '../../core/export/pdf_style_set.dart';
 import '../../core/lab/gas_bottle_repository.dart';
+import '../../core/lab/pigging_repository.dart';
 import '../../core/lab/sample_manifest_repository.dart';
+import '../lab/pigging_report.dart';
 import 'report_options.dart';
 
 const _navy = PdfColor.fromInt(0xFF0B1E2D);
@@ -81,6 +83,10 @@ Future<Uint8List> buildPlantDailyReport({
     gasBottlesReadingTime = '$d $gasBottlesReadingTime'.trim();
   }
   final sampleManifest = pdfCfg.showScopeOfWork ? (sampleExtras ? _previewManifest(day) : await loadSampleManifest(day)) : const <SampleManifestEntry>[];
+  // Opérations de pigging du jour : ajoutées au rapport comme les bouteilles de gaz.
+  final pigging = sampleExtras
+      ? const <PiggingRun>[]
+      : await loadPiggingRuns(day: day).catchError((Object _) => const <PiggingRun>[]);
   final reportTitle = pdfCfg.reportTitle.trim().isEmpty ? t(allCircuits ? 'plantReportTitle' : 'plantSampleReportTitle') : _safe(pdfCfg.reportTitle.trim());
   final roleText = pdfCfg.signatureRole.trim().isEmpty ? t('plantReportRole') : _safe(pdfCfg.signatureRole.trim());
   final doc = pw.Document(title: reportTitle, author: currentAppName);
@@ -756,6 +762,7 @@ Future<Uint8List> buildPlantDailyReport({
       blocks.add(const DocxPageBreak());
     }
     blocks.addAll(dx);
+    blocks.addAll(piggingDocxBlocks(pigging, pdfCfg));
     if (gasBottles.isNotEmpty) {
       blocks.add(const DocxPageBreak());
       blocks.add(wl.title(t('plantGasBottlesSurveyTitle'), ttSpec, size: 12, before: 18, after: 4));
@@ -902,6 +909,7 @@ Future<Uint8List> buildPlantDailyReport({
           pw.NewPage(),
         ],
         ...sections,
+        ...piggingPdfSections(pigging),
         if (gasBottles.isNotEmpty) ...[
           pw.NewPage(),
           tableTitleW(t('plantGasBottlesSurveyTitle'), 12),

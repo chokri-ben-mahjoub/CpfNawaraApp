@@ -5,9 +5,7 @@ import 'package:puitstrack/core/export/docx_writer.dart';
 import 'package:puitstrack/core/export/export_table.dart';
 import 'package:puitstrack/core/export/pdf_export_settings.dart';
 import 'package:puitstrack/core/lab/pigging_repository.dart';
-import 'package:puitstrack/core/models/well_round.dart';
 import 'package:puitstrack/features/lab/pigging_report.dart';
-import 'package:puitstrack/features/rounds/rounds_report.dart';
 
 PiggingRun _run(String line, String label, String date, {double? salt, double? sludge, String comment = ''}) =>
     PiggingRun(id: '$line$label', flowline: line, runLabel: label, pigType: 'Foam pig', date: date, salt: salt, iron: 0, sand: 70, sludgeKg: sludge, condensateM3: 1.5, waterM3: 0.2, comment: comment);
@@ -36,18 +34,14 @@ void main() {
     expect(runs.first.day, DateTime(2026, 12, 12));
   });
 
-  test('PDF autonome et PDF du relevé puits avec pigging', () async {
+  test('PDF autonome et blocs à insérer dans le rapport usine', () async {
     final pdf = await buildPiggingPdf(runs: runs);
     expect(pdf.length, greaterThan(1000));
-    final rounds = await buildRoundsPdf(
-      day: DateTime(2026, 12, 12),
-      wells: const {},
-      rounds: <WellRound>[],
-      s: (k) => k,
-      pigging: runs,
-    );
-    final without = await buildRoundsPdf(day: DateTime(2026, 12, 12), wells: const {}, rounds: <WellRound>[], s: (k) => k);
-    expect(rounds.length, greaterThan(without.length));
+    // Le rapport usine ajoute ces sections après ses points : un tableau par
+    // flowline, rien si aucun run n'est enregistré.
+    final sections = piggingPdfSections(runs);
+    expect(sections, hasLength(4), reason: 'un espacement et un tableau par flowline');
+    expect(piggingPdfSections(const []), isEmpty);
   });
 
   test('PDF avec photo jointe', () async {
